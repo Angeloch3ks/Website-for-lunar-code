@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lunar Code: a code editor in Rust for Windows and Linux</title>
+<meta name="description" content="Lunar Code opens a project folder, highlights code, searches and replaces across all files and runs a terminal in one window. Download it or build from source.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lunar Code: a Rust code editor with a terminal and project-wide search">
+<meta property="og:description" content="Highlighting for 16 languages, global search and replace, a terminal, 4 themes and 6 interface languages.">
+<meta name="theme-color" content="#dfe1dc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('lc-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232a38e8'/%3E%3Ccircle cx='21' cy='13' r='12' fill='%23dfe1dc'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Commissioner:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --dust: #dfe1dc;
+  --dust-deep: #cfd2cb;
+  --regolith: #b9bdb4;
+  --ink: #101218;
+  --night: #15171d;
+  --night-2: #1d2027;
+  --night-3: #272b34;
+  --cobalt: #2a38e8;
+  --cobalt-soft: #aab4ff;
+  --earth: #5b8cff;
+  --mute: #5a6058;
+  --line: rgb(16 18 24 / .14);
+  --inv-bg: #101218;
+  --inv-fg: #dfe1dc;
+  --link: #2a38e8;
+  --moon-hi: rgb(255 255 255 / .55);
+  color-scheme: light;
+
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-text: "Commissioner", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, Menlo, monospace;
+
+  --gut: clamp(20px, 4.5vw, 64px);
+  --max: 1240px;
+}
+
+
+:root[data-theme="dark"] {
+  --dust: #111318; --dust-deep: #1b1e26; --regolith: #2c303b;
+  --ink: #eceee9; --mute: #9aa09b; --line: rgb(236 238 233 / .16);
+  --inv-bg: #07080b; --inv-fg: #dfe1dc; --link: #8f9cff; --moon-hi: rgb(255 255 255 / .1);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --dust: #111318; --dust-deep: #1b1e26; --regolith: #2c303b;
+  --ink: #eceee9; --mute: #9aa09b; --line: rgb(236 238 233 / .16);
+  --inv-bg: #07080b; --inv-fg: #dfe1dc; --link: #8f9cff; --moon-hi: rgb(255 255 255 / .1);
+  color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] .fcard:nth-child(2), :root[data-theme="dark"] .custom, :root[data-theme="dark"] .dcard--src { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fcard:nth-child(2), :root:not([data-theme="light"]) .custom, :root:not([data-theme="light"]) .dcard--src { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
+}
+html.theming, html.theming *, html.theming *::before, html.theming *::after { transition: background-color .55s ease, color .55s ease, border-color .55s ease, box-shadow .55s ease, fill .55s ease !important; }
+
+.theme { position: relative; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--dust-deep); color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .2s; }
+.theme:hover { transform: rotate(18deg) scale(1.06); }
+.theme svg { position: absolute; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: rotate(-90deg) scale(.5); transition: opacity .35s, transform .5s cubic-bezier(.2,.8,.2,1); }
+.theme[data-state="system"] .i-sys, .theme[data-state="light"] .i-sun, .theme[data-state="dark"] .i-moon { opacity: 1; transform: none; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--dust); color: var(--ink);
+  font: 400 clamp(16px, 1.05vw + 12px, 18px)/1.6 var(--f-text);
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(100% - 2 * var(--gut), var(--max)); margin-inline: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.display {
+  font-family: var(--f-display); font-weight: 700; letter-spacing: -.045em; line-height: .92;
+  font-variation-settings: "opsz" 96;
+}
+h2.display { font-size: clamp(38px, 6.4vw, 84px); max-width: 15ch; }
+h3 { font-family: var(--f-display); font-weight: 650; font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.03em; line-height: 1.1; }
+.lede { font-size: clamp(18px, 1.5vw + 8px, 22px); line-height: 1.5; max-width: 34ch; }
+.mute { color: var(--mute); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0;
+  font: 600 16px/1 var(--f-text); text-decoration: none; cursor: pointer;
+  transition: transform .18s ease, background-color .18s ease, color .18s ease;
+}
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn--solid { background: var(--cobalt); color: #fff; }
+.btn--solid:hover { background: #1c28c4; }
+.btn--ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.btn--ghost:hover { background: var(--ink); color: var(--dust); }
+.btn--small { min-height: 42px; padding: 0 20px; font-size: 15px; }
+
+.top {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in srgb, var(--dust) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.top__bar { display: flex; align-items: center; gap: 28px; height: 68px; }
+.logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 21px/1 var(--f-display); letter-spacing: -.04em; }
+.moon-mark { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--cobalt); overflow: hidden; flex: none; }
+.moon-mark::after { content: ""; position: absolute; inset: -2px -2px -2px 7px; border-radius: 50%; background: var(--dust); transform: translateX(3px); }
+.top nav { margin-left: auto; display: flex; gap: 6px; }
+.top nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 15.5px; transition: background-color .15s; }
+.top nav a:hover { background: var(--dust-deep); }
+.top__act { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 860px) { .top nav, .top__repo { display: none; } .top__act { margin-left: auto; } }
+
+.hero { position: relative; padding: clamp(36px, 7vw, 96px) 0 clamp(64px, 9vw, 130px); }
+.hero__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.hero h1 { font-size: clamp(46px, 8.2vw, 124px); margin-bottom: clamp(20px, 2.4vw, 32px); }
+.hero h1 em { font-style: normal; display: block; color: var(--link); }
+.hero .lede { margin-bottom: 30px; }
+.hero__btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero__note { margin-top: 22px; font-size: 15px; color: var(--mute); }
+
+.hero__stage { position: relative; isolation: isolate; padding: clamp(10px, 3vw, 40px) 0 clamp(10px, 3vw, 40px) clamp(0px, 2vw, 24px); }
+.bigmoon {
+  position: absolute; z-index: -1; right: -6%; top: -16%;
+  width: clamp(260px, 44vw, 560px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 28%, var(--moon-hi), transparent 36%),
+    radial-gradient(circle at 70% 70%, var(--regolith), var(--dust-deep) 60%);
+  overflow: hidden;
+}
+.bigmoon::before, .bigmoon::after { content: ""; position: absolute; border-radius: 50%; background: rgb(16 18 24 / .06); box-shadow: inset 6px 8px 0 rgb(255 255 255 / .35); }
+.bigmoon::before { width: 22%; aspect-ratio: 1; left: 18%; top: 54%; }
+.bigmoon::after { width: 12%; aspect-ratio: 1; left: 60%; top: 22%; }
+.bigmoon i { position: absolute; border-radius: 50%; background: rgb(16 18 24 / .05); box-shadow: inset 4px 5px 0 rgb(255 255 255 / .3); }
+.bigmoon i:nth-child(1) { width: 8%; aspect-ratio: 1; left: 70%; top: 60%; }
+.bigmoon i:nth-child(2) { width: 15%; aspect-ratio: 1; left: 36%; top: 12%; }
+.bigmoon i:nth-child(3) { width: 6%; aspect-ratio: 1; left: 12%; top: 30%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shot { animation: rise .9s cubic-bezier(.2,.7,.2,1) both; }
+  .bigmoon { animation: moonrise 1.4s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes moonrise { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
+}
+
+@media (max-width: 960px) {
+  .hero__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__stage { padding-bottom: 40px; }
+}
+
+.shot { display: block; width: 100%; height: auto; border-radius: 20px; background: var(--night);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .45), 0 50px 90px -40px rgb(16 18 24 / .7); }
+
+.sec { padding: clamp(64px, 9vw, 130px) 0; }
+.sec__head { margin-bottom: clamp(36px, 5vw, 72px); }
+.sec__head p { margin-top: 20px; max-width: 40ch; }
+
+.feat { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 32px); }
+.fcard { grid-column: span 6; min-height: 240px; display: flex; flex-direction: column; gap: 14px; padding: clamp(22px, 2.6vw, 34px); border-radius: 32px; background: var(--dust-deep); overflow: hidden; }
+.fcard:nth-child(1) { grid-column: span 7; border-radius: 32px 32px 90px 32px; }
+.fcard:nth-child(2) { grid-column: span 5; background: var(--inv-bg); color: var(--inv-fg); border-radius: 32px 90px 32px 32px; }
+.fcard:nth-child(3) { grid-column: span 5; background: var(--cobalt); color: #fff; border-radius: 32px 32px 32px 90px; }
+.fcard:nth-child(4) { grid-column: span 7; border-radius: 90px 32px 32px 32px; }
+.fcard p { max-width: 44ch; opacity: .86; }
+@media (max-width: 860px) {
+  .fcard, .fcard:nth-child(n) { grid-column: 1 / -1; }
+}
+
+.custom { background: var(--inv-bg); color: var(--inv-fg); border-radius: clamp(36px, 6vw, 90px) clamp(36px, 6vw, 90px) 0 0; }
+.custom .mute { color: #9ea39b; }
+.custom__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.custom__text { display: grid; gap: 18px; max-width: 60ch; }
+.custom__grid--one { grid-template-columns: minmax(0, 1fr); }
+.langs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.langs li { padding: 6px 14px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgb(223 225 220 / .25); font-size: 15px; }
+
+.phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); margin-top: clamp(48px, 7vw, 96px); }
+.phase { display: grid; gap: 14px; }
+.phase__disc {
+  aspect-ratio: 1; border-radius: 50%; position: relative; overflow: hidden;
+  background: var(--a); box-shadow: 0 0 0 1px rgb(255 255 255 / .12);
+  transition: transform .25s ease;
+}
+.phase__disc::before { content: ""; position: absolute; inset: 0; background: var(--b); clip-path: var(--cut); }
+.phase__disc::after { content: ""; position: absolute; left: 26%; bottom: 24%; width: 36%; height: 7%; border-radius: 4px; background: var(--c); box-shadow: 0 -16px 0 -0px var(--d); opacity: .9; }
+.phase b { font: 650 18px var(--f-display); letter-spacing: -.02em; display: block; }
+.phase small { color: #9ea39b; font-size: 14px; }
+.phase:nth-child(1) { --a: #1e1e1e; --b: #2a2a2a; --c: #569cd6; --d: #ce9178; --cut: circle(50% at 100% 50%); }
+.phase:nth-child(2) { --a: #ffffff; --b: #eceef0; --c: #0000ff; --d: #a31515; --cut: ellipse(50% 50% at 0 50%); }
+.phase:nth-child(3) { --a: #272822; --b: #34352d; --c: #f92672; --d: #e6db74; --cut: ellipse(26% 50% at 100% 50%); }
+.phase:nth-child(4) { --a: #282c34; --b: #20242b; --c: #c678dd; --d: #98c379; --cut: ellipse(70% 50% at 100% 50%); }
+@media (max-width: 860px) { .custom__grid { grid-template-columns: minmax(0, 1fr); } .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.keys { margin-top: clamp(56px, 8vw, 110px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); align-items: end; border-top: 1px solid rgb(223 225 220 / .18); padding-top: clamp(28px, 4vw, 48px); }
+.keys dl { display: flex; gap: clamp(24px, 5vw, 72px); flex-wrap: wrap; }
+.keys dt { font-size: 14.5px; color: #9ea39b; order: 2; max-width: 14ch; line-height: 1.3; }
+.keys div { display: flex; flex-direction: column; }
+.keys dd { order: 1; font: 700 clamp(64px, 8vw, 112px)/.9 var(--f-display); letter-spacing: -.05em; color: var(--cobalt-soft); }
+@media (max-width: 860px) { .keys { grid-template-columns: minmax(0, 1fr); } }
+
+.dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 28px); align-items: stretch; }
+.dcard { display: flex; flex-direction: column; gap: 16px; padding: 28px; border-radius: 28px; background: var(--dust-deep); }
+.dcard h3 { display: flex; align-items: center; gap: 14px; }
+.dcard svg { width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: var(--ink); color: var(--dust); flex: none; }
+.dcard p { opacity: .85; }
+.dcard .btn { margin-top: auto; align-self: flex-start; }
+.dcard--src { background: var(--inv-bg); color: var(--inv-fg); }
+.dcard--src svg { background: var(--inv-fg); color: var(--inv-bg); }
+.cmd { font: 400 14px/1.7 var(--f-mono); background: #000; color: #eef0f3; border-radius: 14px; padding: 14px 16px; overflow-x: auto; white-space: pre; margin-top: auto; }
+.cmd .p { color: #8ea2ff; }
+.links { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px 32px; }
+.links a { font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+@media (max-width: 860px) { .dl { grid-template-columns: minmax(0, 1fr); } }
+
+.faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); }
+.faq details { border-top: 1.5px solid var(--ink); }
+.faq details:last-child { border-bottom: 1.5px solid var(--ink); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; font: 600 clamp(18px, 1.6vw, 21px)/1.3 var(--f-display); letter-spacing: -.02em; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 11px; height: 11px; margin: 0 6px 4px 0; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); border-radius: 1px; transform: rotate(45deg); transition: transform .4s cubic-bezier(.2,.8,.2,1), border-color .25s; }
+.faq summary:hover::after { border-color: var(--link); }
+.faq details.is-open summary::after { transform: translateY(5px) rotate(225deg); border-color: var(--link); }
+.faq summary { transition: color .25s, padding-left .3s cubic-bezier(.2,.8,.2,1); }
+.faq summary:hover { color: var(--link); padding-left: 8px; }
+.faq details { overflow: hidden; }
+.faq details p { padding: 0 0 24px; max-width: 54ch; color: var(--mute); }
+@media (max-width: 860px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+
+.end { background: var(--cobalt); color: #fff; padding: clamp(72px, 11vw, 160px) 0 0; overflow: hidden; border-radius: clamp(36px, 6vw, 90px) clamp(36px, 6vw, 90px) 0 0; position: relative; }
+.end h2 { font-size: clamp(42px, 8vw, 112px); max-width: 13ch; margin-bottom: 36px; }
+.end .btn { background: #fff; color: var(--cobalt); min-height: 62px; padding: 0 38px; font-size: 18px; }
+.end .btn:hover { background: var(--inv-bg); color: #fff; }
+.end__moon { position: absolute; right: -8vw; bottom: -14vw; width: clamp(280px, 46vw, 640px); aspect-ratio: 1; border-radius: 50%; background: #1b27c0; box-shadow: inset 28px 22px 0 rgb(255 255 255 / .12); }
+.foot { position: relative; margin-top: clamp(64px, 9vw, 130px); padding: 30px 0 calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgb(255 255 255 / .25); display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; align-items: center; font-size: 14.5px; }
+.foot .logo { font-size: 18px; }
+.foot .moon-mark { background: #fff; }
+.foot .moon-mark::after { background: var(--cobalt); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.foot a { text-underline-offset: 4px; }
+.foot small { opacity: .75; font-size: 13px; max-width: 46ch; }
+
+
+.lang { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--dust-deep); isolation: isolate; }
+.lang::before { content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+.lang[data-active="ru"]::before { transform: translateX(100%); }
+.lang button { border: 0; background: none; font: 600 13.5px/1 var(--f-text); padding: 10px 14px; border-radius: 999px; cursor: pointer; color: var(--ink); transition: color .3s; }
+.lang button[aria-pressed="true"] { color: var(--dust); }
+[data-en][data-ru] { transition: opacity .18s; }
+.swapping [data-en][data-ru] { opacity: 0; }
+
+.feat { grid-auto-rows: 1fr; align-items: stretch; }
+.fcard { justify-content: flex-start; align-content: start; padding: clamp(26px, 2.8vw, 38px) clamp(28px, 3vw, 42px); gap: 14px; }
+.fcard h3 { min-height: 1.1em; }
+.fcard p { max-width: 40ch; margin: 0; line-height: 1.6; text-wrap: pretty; }
+@media (max-width: 860px) { .feat { grid-auto-rows: auto; } .fcard { min-height: 0; } }
+
+.btn { transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .2s, color .2s, box-shadow .25s; }
+.btn:hover { transform: translateY(-3px); }
+.btn--solid:hover { box-shadow: 0 14px 28px -12px rgb(42 56 232 / .7); }
+.fcard, .dcard { transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s; }
+.fcard:hover, .dcard:hover { transform: translateY(-8px); box-shadow: 0 30px 50px -30px rgb(16 18 24 / .55); }
+.phase__disc { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.phase:hover .phase__disc { transform: rotate(-24deg) scale(1.05); }
+.links a, .foot a { transition: color .2s, text-underline-offset .25s; }
+.links a:hover, .foot a:hover { text-underline-offset: 9px; }
+.logo .moon-mark { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.logo:hover .moon-mark { transform: rotate(180deg); }
+.langs li { transition: background-color .2s, color .2s, transform .25s; }
+.langs li:hover { background: var(--inv-fg); color: var(--inv-bg); transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .rv { opacity: 0; transform: translateY(40px) scale(.98); filter: blur(6px);
+    transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1), filter .8s;
+    transition-delay: var(--d, 0ms); will-change: opacity, transform; }
+  .js .rv.in { opacity: 1; transform: none; filter: none; }
+  .js .rv.in.fcard:hover, .js .rv.in.dcard:hover { transition-delay: 0ms; transform: translateY(-8px); }
+
+  .top { animation: drop .8s cubic-bezier(.2,.7,.2,1) both; }
+  .hero h1 { animation: rise .9s .1s cubic-bezier(.2,.7,.2,1) both; }
+  .hero .lede { animation: rise .9s .25s cubic-bezier(.2,.7,.2,1) both; }
+  .hero__btns { animation: rise .9s .4s cubic-bezier(.2,.7,.2,1) both; }
+  .hero__note { animation: rise .9s .55s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+
+  .bigmoon { animation: moonrise 1.4s cubic-bezier(.2,.7,.2,1) both, float 9s 1.4s ease-in-out infinite; }
+  .end__moon { animation: float 11s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(3deg); } }
+
+  .faq details[open] p { animation: fade .5s .1s both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+
+<body>
+<header class="top">
+  <div class="wrap top__bar">
+    <a class="logo" href="#top"><span class="moon-mark" aria-hidden="true"></span>Lunar Code</a>
+    <nav aria-label="Main" data-aria-ru="Основное" data-aria-en="Main">
+      <a href="#features"><span data-en="Features" data-ru="Возможности">Features</span></a>
+      <a href="#custom"><span data-en="Customization" data-ru="Оформление">Customization</span></a>
+      <a href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
+      <a href="#faq"><span data-en="FAQ" data-ru="Вопросы">FAQ</span></a>
+    </nav>
+    <div class="top__act">
+      <button class="theme" type="button" data-state="system" aria-label="Theme: system" title="Theme: system">
+        <svg class="i-sys" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M5.300 18.700l1.500-1.500M17.200 6.800l1.500-1.500"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
+      </button>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+      <a class="btn btn--ghost btn--small top__repo" href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Repository" data-ru="Репозиторий">Repository</span></a>
+      <a class="btn btn--solid btn--small" href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero__grid">
+      <div>
+        <h1 id="hero-h" class="display"><span data-en="A code editor" data-ru="Редактор кода">A code editor</span> <em><span data-en="in Rust" data-ru="на Rust">in Rust</span></em></h1>
+        <p class="lede"><span data-en="Lunar Code is a code editor written in Rust. Open a folder, edit files in tabs, search and replace across the whole project and run a terminal without leaving the window. Colors, fonts and wallpaper are yours to change." data-ru="Lunar Code — быстрый редактор кода на Rust. Откройте папку, правьте файлы во вкладках, ищите и заменяйте текст по всему проекту и запускайте терминал, не выходя из окна. Цвета, шрифты и обои настраиваются под вас.">Lunar Code is a code editor written in Rust. Open a folder, edit files in tabs, search and replace across the whole project and run a terminal without leaving the window. Colors, fonts and wallpaper are yours to change.</span></p>
+        <div class="hero__btns">
+          <a class="btn btn--solid" href="#download"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></a>
+          <a class="btn btn--ghost" href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Open the repository" data-ru="Открыть репозиторий">Open the repository</span></a>
+        </div>
+        <p class="hero__note"><span data-en="This app was built with the help of AI and is still an early 0.1.0 release. Bugs are being fixed, and features will keep being added and improved." data-ru="Приложение создано с помощью ИИ и пока в ранней версии 0.1.0. Ошибки исправляются, а возможности будут добавляться и улучшаться.">This app was built with the help of AI and is still an early 0.1.0 release. Bugs are being fixed, and features will keep being added and improved.</span></p>
+      </div>
+
+      <div class="hero__stage">
+        <div class="bigmoon" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img class="shot" src="lunar-code-preview.png" alt="Lunar Code window: project tree, search.rs with syntax highlighting and a terminal running a build" data-aria-ru="Окно Lunar Code: дерево проекта, файл search.rs с подсветкой и терминал со сборкой" data-aria-en="Lunar Code window: project tree, search.rs with syntax highlighting and a terminal running a build" width="1600" height="1100">
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="sec__head">
+        <h2 id="features-h" class="display"><span data-en="An editor that stays out of your way" data-ru="Редактор, который не отвлекает">An editor that stays out of your way</span></h2>
+        <p class="lede mute"><span data-en="Open a folder, tweak the code, check it in the terminal. All in one light window." data-ru="Открыли папку, поправили код, проверили в терминале. Всё в одном лёгком окне.">Open a folder, tweak the code, check it in the terminal. All in one light window.</span></p>
+      </div>
+      <div class="feat">
+        <article class="fcard">
+          <h3><span data-en="Highlighting in your theme’s colors" data-ru="Подсветка в цветах вашей темы">Highlighting in your theme’s colors</span></h3>
+          <p><span data-en="Code colors come from the active theme: Dark+, Light+, Monokai, One Dark Pro or your own. Line numbers, auto-indent after { ( [ and :, tab size, word wrap and auto-save are all there." data-ru="Цвета кода берутся из выбранной темы: Dark+, Light+, Monokai, One Dark Pro или вашей собственной. Есть номера строк, автоотступ после { ( [ и :, размер табуляции, перенос строк и автосохранение.">Code colors come from the active theme: Dark+, Light+, Monokai, One Dark Pro or your own. Line numbers, auto-indent after { ( [ and :, tab size, word wrap and auto-save are all there.</span></p>
+        </article>
+
+        <article class="fcard">
+          <h3><span data-en="Search and replace across the project" data-ru="Поиск и замена по всему проекту">Search and replace across the project</span></h3>
+          <p><span data-en="Ctrl+Shift+F searches in the background, so the window never freezes. Match case or whole words only. Before replacing everywhere, the editor asks for confirmation and warns that files on disk will be overwritten." data-ru="Ctrl+Shift+F ищет в фоне, поэтому окно не зависает. Можно учитывать регистр и искать слово целиком. Перед заменой везде редактор просит подтверждение и предупреждает, что файлы на диске будут перезаписаны.">Ctrl+Shift+F searches in the background, so the window never freezes. Match case or whole words only. Before replacing everywhere, the editor asks for confirmation and warns that files on disk will be overwritten.</span></p>
+        </article>
+
+        <article class="fcard">
+          <h3><span data-en="A real terminal in your project folder" data-ru="Настоящий терминал в папке проекта">A real terminal in your project folder</span></h3>
+          <p><span data-en="It is a full pty terminal: PowerShell or cmd on Windows, your shell or sh on Linux. Up to four sessions in tabs, each starting in the open project folder. Ctrl+` shows and hides the panel." data-ru="Это полноценный терминал на pty: PowerShell или cmd в Windows, ваш shell или sh в Linux. До четырёх сессий во вкладках, и каждая стартует в папке открытого проекта. Ctrl+` показывает и скрывает панель.">It is a full pty terminal: PowerShell or cmd on Windows, your shell or sh on Linux. Up to four sessions in tabs, each starting in the open project folder. Ctrl+` shows and hides the panel.</span></p>
+        </article>
+
+        <article class="fcard">
+          <h3><span data-en="Quick open and a handy file tree" data-ru="Быстрый переход и удобное дерево">Quick open and a handy file tree</span></h3>
+          <p><span data-en="Ctrl+P finds files and folders by name. In the tree you can create, rename, delete, copy and paste files and folders. Recent folders sit on the start screen, and all 13 hotkeys can be reassigned." data-ru="Ctrl+P ищет файлы и папки по имени. В дереве можно создавать, переименовывать, удалять, копировать и вставлять файлы и папки. На стартовом экране висят недавние папки, а все 13 горячих клавиш переназначаются.">Ctrl+P finds files and folders by name. In the tree you can create, rename, delete, copy and paste files and folders. Recent folders sit on the start screen, and all 13 hotkeys can be reassigned.</span></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec custom" id="custom" aria-labelledby="custom-h">
+    <div class="wrap">
+      <div class="custom__grid custom__grid--one">
+        <div class="custom__text">
+          <h2 id="custom-h" class="display"><span data-en="Make it yours" data-ru="Оформление под себя">Make it yours</span></h2>
+          <p class="lede mute"><span data-en="Themes, corner radius, scale and accent." data-ru="Темы, скругления, масштаб и акцент.">Themes, corner radius, scale and accent.</span></p>
+          <p><span data-en="The Interface page changes corner radius, scale, accent color, the side of the file panel and the status bar. A wallpaper can be dimmed, blurred and shown through translucent panels. Editor and terminal font sizes are set separately." data-ru="Страница «Интерфейс» меняет радиус скруглений, масштаб, акцентный цвет, сторону панели файлов и строку состояния. Обои можно затемнить, размыть и сделать панели полупрозрачными. Размер шрифта редактора и терминала задаётся отдельно.">The Interface page changes corner radius, scale, accent color, the side of the file panel and the status bar. A wallpaper can be dimmed, blurred and shown through translucent panels. Editor and terminal font sizes are set separately.</span></p>
+          <p><span data-en="Four built-in themes and your own color schemes. The interface language is switched in settings." data-ru="Четыре встроенные темы и свои цветовые схемы. Язык интерфейса переключается в настройках.">Four built-in themes and your own color schemes. The interface language is switched in settings.</span></p>
+          <ul class="langs" aria-label="Interface languages" data-aria-ru="Языки интерфейса" data-aria-en="Interface languages"><li>Русский</li><li>English</li><li>Українська</li><li>Polski</li><li>Deutsch</li><li>Español</li></ul>
+        </div>
+      </div>
+
+      <div class="phases" role="group" aria-label="Built-in themes" data-aria-ru="Встроенные темы" data-aria-en="Built-in themes">
+        <div class="phase"><span class="phase__disc"></span><span><b>Dark+</b><small><span data-en="dark, as in VS Code" data-ru="тёмная, как в VS Code">dark, as in VS Code</span></small></span></div>
+        <div class="phase"><span class="phase__disc"></span><span><b>Light+</b><small><span data-en="light" data-ru="светлая">light</span></small></span></div>
+        <div class="phase"><span class="phase__disc"></span><span><b>Monokai</b><small><span data-en="warm dark" data-ru="тёплая тёмная">warm dark</span></small></span></div>
+        <div class="phase"><span class="phase__disc"></span><span><b>One Dark Pro</b><small><span data-en="cool dark" data-ru="холодная тёмная">cool dark</span></small></span></div>
+      </div>
+
+      <div class="keys">
+        <div>
+          <h3><span data-en="Settings within reach" data-ru="Настройки под руку">Settings within reach</span></h3>
+          <p class="mute" style="margin-top:10px"><span data-en="Every shortcut can be reassigned on the “Hotkeys” page." data-ru="Все сочетания клавиш можно переназначить на странице «Горячие клавиши».">Every shortcut can be reassigned on the “Hotkeys” page.</span></p>
+        </div>
+        <dl>
+          <div><dt><span data-en="interface languages" data-ru="языков интерфейса">interface languages</span></dt><dd>6</dd></div>
+          <div><dt><span data-en="built-in themes" data-ru="встроенные темы">built-in themes</span></dt><dd>4</dd></div>
+          <div><dt><span data-en="actions with hotkeys" data-ru="действий с горячими клавишами">actions with hotkeys</span></dt><dd>13</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="download" aria-labelledby="download-h">
+    <div class="wrap">
+      <div class="sec__head">
+        <h2 id="download-h" class="display"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></h2>
+        <p class="lede mute"><span data-en="A ready build or the source code." data-ru="Готовая сборка или исходники.">A ready build or the source code.</span></p>
+      </div>
+      <div class="dl">
+        <article class="dcard">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v6.8H3zM11.5 4.4 21 3v8.3h-9.5zM3 12.7h7.5v6.8L3 18.5zM11.5 12.7H21V21l-9.5-1.4z"/></svg>
+            <span data-en="For Windows" data-ru="Для Windows">For Windows</span>
+          </h3>
+          <p><span data-en="A ready build from the releases page. Runs without installing." data-ru="Готовая сборка со страницы релизов. Запускается без установки.">A ready build from the releases page. Runs without installing.</span></p>
+          <a class="btn btn--solid" href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Download for Windows" data-ru="Скачать для Windows">Download for Windows</span></a>
+        </article>
+        <article class="dcard">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.2 0-3 2-3 4.2 0 1.6-.4 2.6-1.4 4C6.4 13 5 15 5 17.2 5 19.5 6.6 21 9 21c1 0 1.9-.4 3-.4s2 .4 3 .4c2.4 0 4-1.5 4-3.8 0-2.2-1.4-4.2-2.6-6C16.4 9.800 16 8.800 16 7.200 16 5 15.200 3 12 3z"/><circle cx="10.200" cy="7.600" r=".6" fill="currentColor"/><circle cx="13.800" cy="7.600" r=".6" fill="currentColor"/></svg>
+            <span data-en="For Linux" data-ru="Для Linux">For Linux</span>
+          </h3>
+          <p><span data-en="Works on X11 and Wayland. Get the build from the releases page." data-ru="Работает на X11 и Wayland. Сборку берите на странице релизов.">Works on X11 and Wayland. Get the build from the releases page.</span></p>
+          <a class="btn btn--ghost" href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Download for Linux" data-ru="Скачать для Linux">Download for Linux</span></a>
+        </article>
+        <article class="dcard dcard--src">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14"/></svg>
+            <span data-en="From source" data-ru="Из исходников">From source</span>
+          </h3>
+          <p><span data-en="Requires Rust. Two commands and the binary is in the target folder." data-ru="Нужен Rust. Две команды, и бинарник лежит в папке target.">Requires Rust. Two commands and the binary is in the target folder.</span></p>
+          <div class="cmd" aria-label="Build commands" data-aria-ru="Команды сборки" data-aria-en="Build commands"><span class="p">$</span> git clone github.com/Angeloch3k/lunar-code
+<span class="p">$</span> cargo build --release</div>
+        </article>
+      </div>
+      <div class="links">
+        <a href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Open the repository on GitHub" data-ru="Открыть репозиторий на GitHub">Open the repository on GitHub</span></a>
+        <a href="https://github.com/Angeloch3k/lunar-code/issues" rel="noopener"><span data-en="Report a bug" data-ru="Сообщить об ошибке">Report a bug</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-h" style="padding-top:0">
+    <div class="wrap faq">
+      <div>
+        <h2 id="faq-h" class="display"><span data-en="Questions and answers" data-ru="Вопросы и ответы">Questions and answers</span></h2>
+        <p class="lede mute" style="margin-top:20px"><span data-en="A short list of what it can and can’t do." data-ru="Коротко о том, что можно и чего нельзя.">A short list of what it can and can’t do.</span></p>
+      </div>
+      <div>
+        <details open><summary><span data-en="Which systems does it run on?" data-ru="На каких системах работает?">Which systems does it run on?</span></summary><p><span data-en="It is developed and built mostly on Windows. A Linux build (X11 and Wayland) is supported but has had less testing. It is a native egui and eframe window." data-ru="Разрабатывается и собирается в основном на Windows. Сборка для Linux (X11 и Wayland) предусмотрена, но проверена меньше. Это нативное окно на egui и eframe.">It is developed and built mostly on Windows. A Linux build (X11 and Wayland) is supported but has had less testing. It is a native egui and eframe window.</span></p></details>
+        <details><summary><span data-en="Which languages are highlighted?" data-ru="Какие языки подсвечиваются?">Which languages are highlighted?</span></summary><p><span data-en="Highlighting is done by syntect from the file extension, with colors taken from the theme. The status bar names 16 formats: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell and XML. An unknown extension opens as plain text." data-ru="Подсветку делает syntect по расширению файла, цвета берутся из темы. В строке состояния названы 16 форматов: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell и XML. Неизвестное расширение открывается простым текстом.">Highlighting is done by syntect from the file extension, with colors taken from the theme. The status bar names 16 formats: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell and XML. An unknown extension opens as plain text.</span></p></details>
+        <details><summary><span data-en="What about large and binary files?" data-ru="Что с большими и бинарными файлами?">What about large and binary files?</span></summary><p><span data-en="The editor opens files up to 20 MB. Project search skips files over 5 MB and binary types such as images, archives, exe files and fonts. Up to 2000 matches are listed, 300 per file, but all of them are counted." data-ru="Редактор открывает файлы до 20 МБ. Поиск по проекту пропускает файлы больше 5 МБ и бинарные типы вроде картинок, архивов, exe и шрифтов. В списке видно до 2000 совпадений, до 300 на файл, но считаются все.">The editor opens files up to 20 MB. Project search skips files over 5 MB and binary types such as images, archives, exe files and fonts. Up to 2000 matches are listed, 300 per file, but all of them are counted.</span></p></details>
+        <details><summary><span data-en="Is replacing across the whole project safe?" data-ru="Безопасна ли замена по всему проекту?">Is replacing across the whole project safe?</span></summary><p><span data-en="The editor asks for confirmation before replacing. Files on disk are overwritten and open tabs change without saving, and this cannot be undone. Commit to git first." data-ru="Перед заменой редактор спрашивает подтверждение. Файлы на диске перезаписываются, а открытые вкладки меняются без сохранения, и вернуть это нельзя. Сделайте коммит в git заранее.">The editor asks for confirmation before replacing. Files on disk are overwritten and open tabs change without saving, and this cannot be undone. Commit to git first.</span></p></details>
+        <details><summary><span data-en="How many terminals can I open?" data-ru="Сколько терминалов можно открыть?">How many terminals can I open?</span></summary><p><span data-en="Up to four sessions at once. On Windows that is PowerShell and cmd, on Linux your shell from the SHELL variable and sh. Each session starts in the open project folder." data-ru="До четырёх сессий одновременно. В Windows это PowerShell и cmd, в Linux ваш shell из переменной SHELL и sh. Каждая сессия стартует в папке открытого проекта.">Up to four sessions at once. On Windows that is PowerShell and cmd, on Linux your shell from the SHELL variable and sh. Each session starts in the open project folder.</span></p></details>
+        <details><summary><span data-en="Can I change the hotkeys?" data-ru="Можно ли поменять горячие клавиши?">Can I change the hotkeys?</span></summary><p><span data-en="Yes, all 13 actions can be reassigned on the “Hotkeys” page: Ctrl+P, Ctrl+Shift+F, Ctrl+B and the rest. A new shortcut must include Ctrl, Alt or an F1–F12 key." data-ru="Да, все 13 действий переназначаются на странице «Горячие клавиши»: Ctrl+P, Ctrl+Shift+F, Ctrl+B и остальные. Новое сочетание должно содержать Ctrl, Alt или клавишу F1–F12.">Yes, all 13 actions can be reassigned on the “Hotkeys” page: Ctrl+P, Ctrl+Shift+F, Ctrl+B and the rest. A new shortcut must include Ctrl, Alt or an F1–F12 key.</span></p></details>
+        <details><summary><span data-en="Was this app made by AI?" data-ru="Это приложение написал ИИ?">Was this app made by AI?</span></summary><p><span data-en="Yes, it was built with the help of AI (Claude) together with its author, Angeloch3k. This is an early 0.1.0 version: bugs are possible, but they are being fixed and the editor will keep improving. The source code, releases and the bug tracker are on GitHub." data-ru="Да, оно создавалось с помощью ИИ (Claude) вместе с автором, Angeloch3k. Сейчас это ранняя версия 0.1.0: ошибки возможны, но их исправляют, а редактор будет улучшаться. Исходный код, релизы и раздел для сообщений об ошибках лежат на GitHub.">Yes, it was built with the help of AI (Claude) together with its author, Angeloch3k. This is an early 0.1.0 version: bugs are possible, but they are being fixed and the editor will keep improving. The source code, releases and the bug tracker are on GitHub.</span></p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="end" id="contact">
+  <div class="end__moon" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative">
+    <h2 class="display"><span data-en="Download Lunar Code and open your first folder" data-ru="Скачайте Lunar Code и откройте первую папку">Download Lunar Code and open your first folder</span></h2>
+    <p class="lede" style="margin-bottom:32px"><span data-en="A build for Windows and Linux, or two steps from source." data-ru="Сборка для Windows и Linux или два шага из исходников.">A build for Windows and Linux, or two steps from source.</span></p>
+    <a class="btn" href="#download"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></a>
+    <div class="foot">
+      <a class="logo" href="#top"><span class="moon-mark" aria-hidden="true"></span>Lunar Code</a>
+      <nav aria-label="Footer" data-aria-ru="Подвал" data-aria-en="Footer">
+        <a href="#features"><span data-en="Features" data-ru="Возможности">Features</span></a>
+        <a href="#custom"><span data-en="Customization" data-ru="Оформление">Customization</span></a>
+        <a href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
+        <a href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Releases" data-ru="Релизы">Releases</span></a>
+        <a href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Repository" data-ru="Репозиторий">Repository</span></a>
+        <a href="https://github.com/Angeloch3k/lunar-code/issues" rel="noopener"><span data-en="Issues" data-ru="Ошибки">Issues</span></a>
+        <a href="#faq"><span data-en="FAQ" data-ru="Вопросы">FAQ</span></a>
+      </nav>
+      <small><span data-en="© 2026 Lunar Code. Built with the help of AI and still improving. Names and logos of Rust, GitHub, Windows and Linux belong to their owners." data-ru="© 2026 Lunar Code. Создан с помощью ИИ и продолжает улучшаться. Названия и логотипы Rust, GitHub, Windows и Linux принадлежат их владельцам.">© 2026 Lunar Code. Built with the help of AI and still improving. Names and logos of Rust, GitHub, Windows and Linux belong to their owners.</span></small>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  var root = document.documentElement;
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+
+  var themeBtn = document.querySelector('.theme');
+  var order = ['system', 'light', 'dark'];
+  var tNames = { en: { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' }, ru: { system: 'Тема: системная', light: 'Тема: светлая', dark: 'Тема: тёмная' } };
+  function curTheme() { return root.dataset.theme === 'light' || root.dataset.theme === 'dark' ? root.dataset.theme : 'system'; }
+  function paintTheme() {
+    var t = curTheme(), l = root.lang === 'ru' ? 'ru' : 'en';
+    themeBtn.dataset.state = t;
+    themeBtn.setAttribute('aria-label', tNames[l][t]); themeBtn.title = tNames[l][t];
+  }
+  themeBtn.addEventListener('click', function () {
+    var next = order[(order.indexOf(curTheme()) + 1) % 3];
+    if (!calm) { root.classList.add('theming'); setTimeout(function () { root.classList.remove('theming'); }, 650); }
+    if (next === 'system') delete root.dataset.theme; else root.dataset.theme = next;
+    try { localStorage.setItem('lc-theme', next); } catch (e) {}
+    paintTheme();
+  });
+  paintTheme();
+
+  var langBox = document.querySelector('.lang');
+  var langBtns = Array.prototype.slice.call(document.querySelectorAll('[data-lang]'));
+  var metas = [
+    ['meta[name=description]', 'Lunar Code opens a project folder, highlights code, searches and replaces across all files and runs a terminal in one window. Download it or build from source.', 'Lunar Code открывает папку проекта, подсвечивает код, ищет и заменяет по всем файлам и запускает терминал в одном окне. Скачать или собрать из исходников.'],
+    ['meta[property="og:title"]', 'Lunar Code: a Rust code editor with a terminal and project-wide search', 'Lunar Code: редактор кода на Rust с терминалом и поиском по проекту'],
+    ['meta[property="og:description"]', 'Highlighting for 16 languages, global search and replace, a terminal, 4 themes and 6 interface languages.', 'Подсветка 16 языков, глобальный поиск и замена, терминал, 4 темы и 6 языков интерфейса.']
+  ];
+  function setLang(lang) {
+    root.lang = lang;
+    document.title = lang === 'ru' ? 'Lunar Code: Редактор кода на Rust для Windows и Linux' : 'Lunar Code: a code editor in Rust for Windows and Linux';
+    document.querySelectorAll('[data-en][data-ru]').forEach(function (el) { el.textContent = el.dataset[lang]; });
+    document.querySelectorAll('[data-aria-en]').forEach(function (el) {
+      el.setAttribute(el.tagName === 'IMG' ? 'alt' : 'aria-label', el.dataset[lang === 'ru' ? 'ariaRu' : 'ariaEn']);
+    });
+    metas.forEach(function (m) { var el = document.querySelector(m[0]); if (el) el.setAttribute('content', lang === 'ru' ? m[2] : m[1]); });
+    langBox.dataset.active = lang;
+    paintTheme();
+    langBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
+    try { localStorage.setItem('lc-lang', lang); } catch (e) {}
+  }
+  langBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var lang = b.dataset.lang;
+      if (root.lang === lang) return;
+      if (calm) { setLang(lang); return; }
+      root.classList.add('swapping');
+      setTimeout(function () { setLang(lang); root.classList.remove('swapping'); }, 180);
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem('lc-lang'); } catch (e) {}
+  if (saved === 'ru') setLang('ru'); else langBox.dataset.active = 'en';
+
+  document.querySelectorAll('.faq details').forEach(function (d) {
+    var sum = d.querySelector('summary');
+    if (d.open) d.classList.add('is-open');
+    sum.addEventListener('click', function (e) {
+      e.preventDefault();
+      var opening = !d.classList.contains('is-open');
+      d.classList.toggle('is-open', opening);
+      if (calm) { d.open = opening; return; }
+      var from = d.offsetHeight, to;
+      if (opening) { d.open = true; to = d.scrollHeight; }
+      else { to = sum.offsetHeight; }
+      var a = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      a.onfinish = function () { if (!opening) d.open = false; };
+    });
+  });
+
+  if (calm || !('IntersectionObserver' in window)) return;
+  root.classList.add('js');
+
+  var groups = ['.sec__head > *', '.fcard', '.custom__text > *', '.phase', '.keys > div', '.keys dl > div',
+    '.dcard', '.links a', '.faq > div > *', '.faq details', '.end h2', '.end .lede', '.end .btn', '.foot'];
+  var items = [];
+  groups.forEach(function (sel) {
+    document.querySelectorAll(sel).forEach(function (el, i) {
+      if (el.classList.contains('rv')) return;
+      el.classList.add('rv');
+      el.style.setProperty('--d', Math.min(i, 5) * 90 + 'ms');
+      items.push(el);
+    });
+  });
+
+  var counted = new WeakSet();
+  function count(el) {
+    var end = parseInt(el.dataset.n || el.textContent, 10);
+    el.dataset.n = end;
+    var t0 = performance.now();
+    (function tick(t) {
+      var k = Math.min((t - t0) / 1100, 1);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      en.target.classList.toggle('in', en.isIntersecting);
+      if (en.isIntersecting) {
+        var dd = en.target.querySelector && en.target.querySelector('dd');
+        if (dd) count(dd);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
