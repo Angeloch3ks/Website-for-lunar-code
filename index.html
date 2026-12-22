@@ -526,7 +526,7 @@ h3 { font-family: var(--f-display); font-weight: 650; font-size: clamp(22px, 2.2
     ['meta[property="og:title"]', 'Lunar Code: a Rust code editor with a terminal and project-wide search', 'Lunar Code: редактор кода на Rust с терминалом и поиском по проекту'],
     ['meta[property="og:description"]', 'Highlighting for 16 languages, global search and replace, a terminal, 4 themes and 6 interface languages.', 'Подсветка 16 языков, глобальный поиск и замена, терминал, 4 темы и 6 языков интерфейса.']
   ];
-  function setLang(lang) {
+  function setLang(lang, remember) {
     root.lang = lang;
     document.title = lang === 'ru' ? 'Lunar Code: Редактор кода на Rust для Windows и Linux' : 'Lunar Code: a code editor in Rust for Windows and Linux';
     document.querySelectorAll('[data-en][data-ru]').forEach(function (el) { el.textContent = el.dataset[lang]; });
@@ -537,20 +537,21 @@ h3 { font-family: var(--f-display); font-weight: 650; font-size: clamp(22px, 2.2
     langBox.dataset.active = lang;
     paintTheme();
     langBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
-    try { localStorage.setItem('lc-lang', lang); } catch (e) {}
+    if (remember) { try { localStorage.setItem('lc-lang', lang); } catch (e) {} }
   }
   langBtns.forEach(function (b) {
     b.addEventListener('click', function () {
       var lang = b.dataset.lang;
-      if (root.lang === lang) return;
-      if (calm) { setLang(lang); return; }
+      if (root.lang === lang || calm) { setLang(lang, true); return; }
       root.classList.add('swapping');
-      setTimeout(function () { setLang(lang); root.classList.remove('swapping'); }, 180);
+      setTimeout(function () { setLang(lang, true); root.classList.remove('swapping'); }, 180);
     });
   });
   var saved = null;
   try { saved = localStorage.getItem('lc-lang'); } catch (e) {}
-  if (saved === 'ru') setLang('ru'); else langBox.dataset.active = 'en';
+  // A saved explicit choice wins; otherwise follow the browser's primary language.
+  var initialLang = saved === 'en' || saved === 'ru' ? saved : (/^ru(?:-|$)/i.test(navigator.language || '') ? 'ru' : 'en');
+  setLang(initialLang);
 
   document.querySelectorAll('.faq details').forEach(function (d) {
     var sum = d.querySelector('summary');
