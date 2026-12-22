@@ -1,610 +1,501 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lunar Code: a code editor in Rust for Windows and Linux</title>
-<meta name="description" content="Lunar Code opens a project folder, highlights code, searches and replaces across all files and runs a terminal in one window. Download it or build from source.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Lunar Code: a Rust code editor with a terminal and project-wide search">
-<meta property="og:description" content="Highlighting for 16 languages, global search and replace, a terminal, 4 themes and 6 interface languages.">
-<meta name="theme-color" content="#dfe1dc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
-<script>try{var t=localStorage.getItem('lc-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232a38e8'/%3E%3Ccircle cx='21' cy='13' r='12' fill='%23dfe1dc'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Commissioner:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060a1c">
+<title>Луноход: Ночной рейс</title>
 <style>
-:root {
-  --dust: #dfe1dc;
-  --dust-deep: #cfd2cb;
-  --regolith: #b9bdb4;
-  --ink: #101218;
-  --night: #15171d;
-  --night-2: #1d2027;
-  --night-3: #272b34;
-  --cobalt: #2a38e8;
-  --cobalt-soft: #aab4ff;
-  --earth: #5b8cff;
-  --mute: #5a6058;
-  --line: rgb(16 18 24 / .14);
-  --inv-bg: #101218;
-  --inv-fg: #dfe1dc;
-  --link: #2a38e8;
-  --moon-hi: rgb(255 255 255 / .55);
-  color-scheme: light;
-
-  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --f-text: "Commissioner", "Segoe UI", system-ui, sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, Consolas, Menlo, monospace;
-
-  --gut: clamp(20px, 4.5vw, 64px);
-  --max: 1240px;
-}
-
-
-:root[data-theme="dark"] {
-  --dust: #111318; --dust-deep: #1b1e26; --regolith: #2c303b;
-  --ink: #eceee9; --mute: #9aa09b; --line: rgb(236 238 233 / .16);
-  --inv-bg: #07080b; --inv-fg: #dfe1dc; --link: #8f9cff; --moon-hi: rgb(255 255 255 / .1);
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-  --dust: #111318; --dust-deep: #1b1e26; --regolith: #2c303b;
-  --ink: #eceee9; --mute: #9aa09b; --line: rgb(236 238 233 / .16);
-  --inv-bg: #07080b; --inv-fg: #dfe1dc; --link: #8f9cff; --moon-hi: rgb(255 255 255 / .1);
-  color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] .fcard:nth-child(2), :root[data-theme="dark"] .custom, :root[data-theme="dark"] .dcard--src { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .fcard:nth-child(2), :root:not([data-theme="light"]) .custom, :root:not([data-theme="light"]) .dcard--src { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
-}
-html.theming, html.theming *, html.theming *::before, html.theming *::after { transition: background-color .55s ease, color .55s ease, border-color .55s ease, box-shadow .55s ease, fill .55s ease !important; }
-
-.theme { position: relative; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--dust-deep); color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .2s; }
-.theme:hover { transform: rotate(18deg) scale(1.06); }
-.theme svg { position: absolute; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: rotate(-90deg) scale(.5); transition: opacity .35s, transform .5s cubic-bezier(.2,.8,.2,1); }
-.theme[data-state="system"] .i-sys, .theme[data-state="light"] .i-sun, .theme[data-state="dark"] .i-moon { opacity: 1; transform: none; }
-
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--dust); color: var(--ink);
-  font: 400 clamp(16px, 1.05vw + 12px, 18px)/1.6 var(--f-text);
-  -webkit-font-smoothing: antialiased; overflow-x: hidden;
-}
-img, svg { display: block; max-width: 100%; }
-a { color: inherit; }
-h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
-ul { padding: 0; list-style: none; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
-.wrap { width: min(100% - 2 * var(--gut), var(--max)); margin-inline: auto; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-.display {
-  font-family: var(--f-display); font-weight: 700; letter-spacing: -.045em; line-height: .92;
-  font-variation-settings: "opsz" 96;
-}
-h2.display { font-size: clamp(38px, 6.4vw, 84px); max-width: 15ch; }
-h3 { font-family: var(--f-display); font-weight: 650; font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.03em; line-height: 1.1; }
-.lede { font-size: clamp(18px, 1.5vw + 8px, 22px); line-height: 1.5; max-width: 34ch; }
-.mute { color: var(--mute); }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0;
-  font: 600 16px/1 var(--f-text); text-decoration: none; cursor: pointer;
-  transition: transform .18s ease, background-color .18s ease, color .18s ease;
-}
-.btn:active { transform: translateY(1px) scale(.99); }
-.btn--solid { background: var(--cobalt); color: #fff; }
-.btn--solid:hover { background: #1c28c4; }
-.btn--ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.btn--ghost:hover { background: var(--ink); color: var(--dust); }
-.btn--small { min-height: 42px; padding: 0 20px; font-size: 15px; }
-
-.top {
-  position: sticky; top: 0; z-index: 50;
-  background: color-mix(in srgb, var(--dust) 88%, transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  padding-top: env(safe-area-inset-top, 0px);
-}
-.top__bar { display: flex; align-items: center; gap: 28px; height: 68px; }
-.logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 21px/1 var(--f-display); letter-spacing: -.04em; }
-.moon-mark { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--cobalt); overflow: hidden; flex: none; }
-.moon-mark::after { content: ""; position: absolute; inset: -2px -2px -2px 7px; border-radius: 50%; background: var(--dust); transform: translateX(3px); }
-.top nav { margin-left: auto; display: flex; gap: 6px; }
-.top nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 15.5px; transition: background-color .15s; }
-.top nav a:hover { background: var(--dust-deep); }
-.top__act { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 860px) { .top nav, .top__repo { display: none; } .top__act { margin-left: auto; } }
-
-.hero { position: relative; padding: clamp(36px, 7vw, 96px) 0 clamp(64px, 9vw, 130px); }
-.hero__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
-.hero h1 { font-size: clamp(46px, 8.2vw, 124px); margin-bottom: clamp(20px, 2.4vw, 32px); }
-.hero h1 em { font-style: normal; display: block; color: var(--link); }
-.hero .lede { margin-bottom: 30px; }
-.hero__btns { display: flex; flex-wrap: wrap; gap: 12px; }
-.hero__note { margin-top: 22px; font-size: 15px; color: var(--mute); }
-
-.hero__stage { position: relative; isolation: isolate; padding: clamp(10px, 3vw, 40px) 0 clamp(10px, 3vw, 40px) clamp(0px, 2vw, 24px); }
-.bigmoon {
-  position: absolute; z-index: -1; right: -6%; top: -16%;
-  width: clamp(260px, 44vw, 560px); aspect-ratio: 1; border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 28%, var(--moon-hi), transparent 36%),
-    radial-gradient(circle at 70% 70%, var(--regolith), var(--dust-deep) 60%);
-  overflow: hidden;
-}
-.bigmoon::before, .bigmoon::after { content: ""; position: absolute; border-radius: 50%; background: rgb(16 18 24 / .06); box-shadow: inset 6px 8px 0 rgb(255 255 255 / .35); }
-.bigmoon::before { width: 22%; aspect-ratio: 1; left: 18%; top: 54%; }
-.bigmoon::after { width: 12%; aspect-ratio: 1; left: 60%; top: 22%; }
-.bigmoon i { position: absolute; border-radius: 50%; background: rgb(16 18 24 / .05); box-shadow: inset 4px 5px 0 rgb(255 255 255 / .3); }
-.bigmoon i:nth-child(1) { width: 8%; aspect-ratio: 1; left: 70%; top: 60%; }
-.bigmoon i:nth-child(2) { width: 15%; aspect-ratio: 1; left: 36%; top: 12%; }
-.bigmoon i:nth-child(3) { width: 6%; aspect-ratio: 1; left: 12%; top: 30%; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .shot { animation: rise .9s cubic-bezier(.2,.7,.2,1) both; }
-  .bigmoon { animation: moonrise 1.4s cubic-bezier(.2,.7,.2,1) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-  @keyframes moonrise { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
-}
-
-@media (max-width: 960px) {
-  .hero__grid { grid-template-columns: minmax(0, 1fr); }
-  .hero__stage { padding-bottom: 40px; }
-}
-
-.shot { display: block; width: 100%; height: auto; border-radius: 20px; background: var(--night);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .45), 0 50px 90px -40px rgb(16 18 24 / .7); }
-
-.sec { padding: clamp(64px, 9vw, 130px) 0; }
-.sec__head { margin-bottom: clamp(36px, 5vw, 72px); }
-.sec__head p { margin-top: 20px; max-width: 40ch; }
-
-.feat { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 32px); }
-.fcard { grid-column: span 6; min-height: 240px; display: flex; flex-direction: column; gap: 14px; padding: clamp(22px, 2.6vw, 34px); border-radius: 32px; background: var(--dust-deep); overflow: hidden; }
-.fcard:nth-child(1) { grid-column: span 7; border-radius: 32px 32px 90px 32px; }
-.fcard:nth-child(2) { grid-column: span 5; background: var(--inv-bg); color: var(--inv-fg); border-radius: 32px 90px 32px 32px; }
-.fcard:nth-child(3) { grid-column: span 5; background: var(--cobalt); color: #fff; border-radius: 32px 32px 32px 90px; }
-.fcard:nth-child(4) { grid-column: span 7; border-radius: 90px 32px 32px 32px; }
-.fcard p { max-width: 44ch; opacity: .86; }
-@media (max-width: 860px) {
-  .fcard, .fcard:nth-child(n) { grid-column: 1 / -1; }
-}
-
-.custom { background: var(--inv-bg); color: var(--inv-fg); border-radius: clamp(36px, 6vw, 90px) clamp(36px, 6vw, 90px) 0 0; }
-.custom .mute { color: #9ea39b; }
-.custom__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
-.custom__text { display: grid; gap: 18px; max-width: 60ch; }
-.custom__grid--one { grid-template-columns: minmax(0, 1fr); }
-.langs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.langs li { padding: 6px 14px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgb(223 225 220 / .25); font-size: 15px; }
-
-.phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); margin-top: clamp(48px, 7vw, 96px); }
-.phase { display: grid; gap: 14px; }
-.phase__disc {
-  aspect-ratio: 1; border-radius: 50%; position: relative; overflow: hidden;
-  background: var(--a); box-shadow: 0 0 0 1px rgb(255 255 255 / .12);
-  transition: transform .25s ease;
-}
-.phase__disc::before { content: ""; position: absolute; inset: 0; background: var(--b); clip-path: var(--cut); }
-.phase__disc::after { content: ""; position: absolute; left: 26%; bottom: 24%; width: 36%; height: 7%; border-radius: 4px; background: var(--c); box-shadow: 0 -16px 0 -0px var(--d); opacity: .9; }
-.phase b { font: 650 18px var(--f-display); letter-spacing: -.02em; display: block; }
-.phase small { color: #9ea39b; font-size: 14px; }
-.phase:nth-child(1) { --a: #1e1e1e; --b: #2a2a2a; --c: #569cd6; --d: #ce9178; --cut: circle(50% at 100% 50%); }
-.phase:nth-child(2) { --a: #ffffff; --b: #eceef0; --c: #0000ff; --d: #a31515; --cut: ellipse(50% 50% at 0 50%); }
-.phase:nth-child(3) { --a: #272822; --b: #34352d; --c: #f92672; --d: #e6db74; --cut: ellipse(26% 50% at 100% 50%); }
-.phase:nth-child(4) { --a: #282c34; --b: #20242b; --c: #c678dd; --d: #98c379; --cut: ellipse(70% 50% at 100% 50%); }
-@media (max-width: 860px) { .custom__grid { grid-template-columns: minmax(0, 1fr); } .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-.keys { margin-top: clamp(56px, 8vw, 110px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); align-items: end; border-top: 1px solid rgb(223 225 220 / .18); padding-top: clamp(28px, 4vw, 48px); }
-.keys dl { display: flex; gap: clamp(24px, 5vw, 72px); flex-wrap: wrap; }
-.keys dt { font-size: 14.5px; color: #9ea39b; order: 2; max-width: 14ch; line-height: 1.3; }
-.keys div { display: flex; flex-direction: column; }
-.keys dd { order: 1; font: 700 clamp(64px, 8vw, 112px)/.9 var(--f-display); letter-spacing: -.05em; color: var(--cobalt-soft); }
-@media (max-width: 860px) { .keys { grid-template-columns: minmax(0, 1fr); } }
-
-.dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 28px); align-items: stretch; }
-.dcard { display: flex; flex-direction: column; gap: 16px; padding: 28px; border-radius: 28px; background: var(--dust-deep); }
-.dcard h3 { display: flex; align-items: center; gap: 14px; }
-.dcard svg { width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: var(--ink); color: var(--dust); flex: none; }
-.dcard p { opacity: .85; }
-.dcard .btn { margin-top: auto; align-self: flex-start; }
-.dcard--src { background: var(--inv-bg); color: var(--inv-fg); }
-.dcard--src svg { background: var(--inv-fg); color: var(--inv-bg); }
-.cmd { font: 400 14px/1.7 var(--f-mono); background: #000; color: #eef0f3; border-radius: 14px; padding: 14px 16px; overflow-x: auto; white-space: pre; margin-top: auto; }
-.cmd .p { color: #8ea2ff; }
-.links { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px 32px; }
-.links a { font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
-@media (max-width: 860px) { .dl { grid-template-columns: minmax(0, 1fr); } }
-
-.faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); }
-.faq details { border-top: 1.5px solid var(--ink); }
-.faq details:last-child { border-bottom: 1.5px solid var(--ink); }
-.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; font: 600 clamp(18px, 1.6vw, 21px)/1.3 var(--f-display); letter-spacing: -.02em; }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: ""; flex: none; width: 11px; height: 11px; margin: 0 6px 4px 0; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); border-radius: 1px; transform: rotate(45deg); transition: transform .4s cubic-bezier(.2,.8,.2,1), border-color .25s; }
-.faq summary:hover::after { border-color: var(--link); }
-.faq details.is-open summary::after { transform: translateY(5px) rotate(225deg); border-color: var(--link); }
-.faq summary { transition: color .25s, padding-left .3s cubic-bezier(.2,.8,.2,1); }
-.faq summary:hover { color: var(--link); padding-left: 8px; }
-.faq details { overflow: hidden; }
-.faq details p { padding: 0 0 24px; max-width: 54ch; color: var(--mute); }
-@media (max-width: 860px) { .faq { grid-template-columns: minmax(0, 1fr); } }
-
-.end { background: var(--cobalt); color: #fff; padding: clamp(72px, 11vw, 160px) 0 0; overflow: hidden; border-radius: clamp(36px, 6vw, 90px) clamp(36px, 6vw, 90px) 0 0; position: relative; }
-.end h2 { font-size: clamp(42px, 8vw, 112px); max-width: 13ch; margin-bottom: 36px; }
-.end .btn { background: #fff; color: var(--cobalt); min-height: 62px; padding: 0 38px; font-size: 18px; }
-.end .btn:hover { background: var(--inv-bg); color: #fff; }
-.end__moon { position: absolute; right: -8vw; bottom: -14vw; width: clamp(280px, 46vw, 640px); aspect-ratio: 1; border-radius: 50%; background: #1b27c0; box-shadow: inset 28px 22px 0 rgb(255 255 255 / .12); }
-.foot { position: relative; margin-top: clamp(64px, 9vw, 130px); padding: 30px 0 calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgb(255 255 255 / .25); display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; align-items: center; font-size: 14.5px; }
-.foot .logo { font-size: 18px; }
-.foot .moon-mark { background: #fff; }
-.foot .moon-mark::after { background: var(--cobalt); }
-.foot nav { display: flex; flex-wrap: wrap; gap: 6px 24px; }
-.foot a { text-underline-offset: 4px; }
-.foot small { opacity: .75; font-size: 13px; max-width: 46ch; }
-
-
-.lang { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--dust-deep); isolation: isolate; }
-.lang::before { content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
-.lang[data-active="ru"]::before { transform: translateX(100%); }
-.lang button { border: 0; background: none; font: 600 13.5px/1 var(--f-text); padding: 10px 14px; border-radius: 999px; cursor: pointer; color: var(--ink); transition: color .3s; }
-.lang button[aria-pressed="true"] { color: var(--dust); }
-[data-en][data-ru] { transition: opacity .18s; }
-.swapping [data-en][data-ru] { opacity: 0; }
-
-.feat { grid-auto-rows: 1fr; align-items: stretch; }
-.fcard { justify-content: flex-start; align-content: start; padding: clamp(26px, 2.8vw, 38px) clamp(28px, 3vw, 42px); gap: 14px; }
-.fcard h3 { min-height: 1.1em; }
-.fcard p { max-width: 40ch; margin: 0; line-height: 1.6; text-wrap: pretty; }
-@media (max-width: 860px) { .feat { grid-auto-rows: auto; } .fcard { min-height: 0; } }
-
-.btn { transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .2s, color .2s, box-shadow .25s; }
-.btn:hover { transform: translateY(-3px); }
-.btn--solid:hover { box-shadow: 0 14px 28px -12px rgb(42 56 232 / .7); }
-.fcard, .dcard { transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s; }
-.fcard:hover, .dcard:hover { transform: translateY(-8px); box-shadow: 0 30px 50px -30px rgb(16 18 24 / .55); }
-.phase__disc { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-.phase:hover .phase__disc { transform: rotate(-24deg) scale(1.05); }
-.links a, .foot a { transition: color .2s, text-underline-offset .25s; }
-.links a:hover, .foot a:hover { text-underline-offset: 9px; }
-.logo .moon-mark { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
-.logo:hover .moon-mark { transform: rotate(180deg); }
-.langs li { transition: background-color .2s, color .2s, transform .25s; }
-.langs li:hover { background: var(--inv-fg); color: var(--inv-bg); transform: translateY(-2px); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .js .rv { opacity: 0; transform: translateY(40px) scale(.98); filter: blur(6px);
-    transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1), filter .8s;
-    transition-delay: var(--d, 0ms); will-change: opacity, transform; }
-  .js .rv.in { opacity: 1; transform: none; filter: none; }
-  .js .rv.in.fcard:hover, .js .rv.in.dcard:hover { transition-delay: 0ms; transform: translateY(-8px); }
-
-  .top { animation: drop .8s cubic-bezier(.2,.7,.2,1) both; }
-  .hero h1 { animation: rise .9s .1s cubic-bezier(.2,.7,.2,1) both; }
-  .hero .lede { animation: rise .9s .25s cubic-bezier(.2,.7,.2,1) both; }
-  .hero__btns { animation: rise .9s .4s cubic-bezier(.2,.7,.2,1) both; }
-  .hero__note { animation: rise .9s .55s cubic-bezier(.2,.7,.2,1) both; }
-  @keyframes drop { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
-
-  .bigmoon { animation: moonrise 1.4s cubic-bezier(.2,.7,.2,1) both, float 9s 1.4s ease-in-out infinite; }
-  .end__moon { animation: float 11s ease-in-out infinite; }
-  @keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(3deg); } }
-
-  .faq details[open] p { animation: fade .5s .1s both; }
-  @keyframes fade { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050816;overflow:hidden;color:#eef2ff;font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.score{font-weight:800;font-size:clamp(26px,5vw,40px);letter-spacing:.04em;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.sub{font-size:13px;opacity:.75;margin-top:4px;letter-spacing:.06em;text-transform:uppercase}
+.combo{margin-top:8px;font-weight:800;color:#7ff6ff;font-size:18px;text-shadow:0 0 12px #2fd8ff;opacity:0;transition:opacity .2s,transform .15s}
+.combo.on{opacity:1}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
+.fuel{width:min(220px,40vw);height:12px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);overflow:hidden}
+.fuel i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff8a3d,#ffd166);border-radius:8px;transition:width .1s}
+.fuel.low i{background:linear-gradient(90deg,#ff3d5a,#ff8a3d)}
+.lbl{font-size:11px;letter-spacing:.18em;opacity:.7;text-transform:uppercase}
+.shield{font-size:12px;color:#8fd3ff;letter-spacing:.1em;opacity:0;transition:opacity .2s}
+.shield.on{opacity:1}
+.btns{display:flex;gap:8px;pointer-events:auto}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,40,.55);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px);display:grid;place-items:center}
+.ib:active{transform:scale(.94)}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:24px 6vw;pointer-events:none}
+.ov.hidden{display:none}
+.panel{pointer-events:auto;max-width:440px;width:100%;padding:28px 28px 24px;border-radius:24px;background:linear-gradient(160deg,rgba(18,24,60,.82),rgba(8,10,30,.78));border:1px solid rgba(255,214,140,.28);box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(8px)}
+.kicker{font-size:12px;letter-spacing:.3em;color:#ffcf7a;text-transform:uppercase}
+h1{font-size:clamp(40px,8vw,64px);line-height:.95;margin:8px 0 6px;letter-spacing:.02em;background:linear-gradient(180deg,#fff 30%,#ffd28a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,190,90,.25))}
+h2{font-size:34px;margin:6px 0 10px}
+.panel p{opacity:.85;line-height:1.45;font-size:15px}
+.rules{list-style:none;margin:16px 0 18px;display:grid;gap:9px;font-size:14px}
+.rules li{display:flex;gap:10px;align-items:center}
+.k{display:inline-block;min-width:30px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
+.go{width:100%;padding:15px;border:0;border-radius:16px;font-size:19px;font-weight:800;letter-spacing:.04em;color:#2a1600;background:linear-gradient(180deg,#ffe29a,#ffa94d);box-shadow:0 8px 24px rgba(255,150,60,.35);cursor:pointer}
+.go:active{transform:translateY(1px)}
+.go2{margin-top:10px;width:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.stats{display:flex;gap:12px;margin:12px 0 18px}
+.stats div{flex:1;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
+.stats b{display:block;font-size:26px}
+.stats span{font-size:11px;letter-spacing:.14em;opacity:.7;text-transform:uppercase}
+.new{color:#ffd166;font-weight:800;letter-spacing:.1em;font-size:13px;min-height:18px}
+.best{margin-top:12px;font-size:13px;opacity:.7;text-align:center}
+.touch-only{display:none}
+@media (hover:none) and (pointer:coarse){.touch-only{display:inline}.key-only{display:none}}
+@media (max-aspect-ratio:1/1){.panel p,.rules{font-size:13px}.rules{gap:6px}h1{font-size:44px}.ov{justify-content:center;align-items:flex-end;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}.panel{padding:22px 20px 18px}.rules{margin:12px 0 14px}}
+.panel{max-height:100%;overflow:auto}.go:hover{filter:brightness(1.08)}
+@media(max-width:420px){.mid{min-width:0}.fuel{width:100%}.lbl,.shield{font-size:10px;letter-spacing:.04em;text-align:center}.stats div{min-width:0;padding:8px 2px}.stats span{font-size:9px;letter-spacing:0}h1{font-size:min(11vw,44px)}}
+@media(max-height:510px){.ov{padding:8px 4vw}.panel{padding:14px 18px}.kicker,.best,#ovMenu p{display:none}h1,h2{font-size:30px;margin:0 0 8px}.rules{margin:8px 0;gap:4px;font-size:13px}.go{padding:10px}}
 </style>
 </head>
-
 <body>
-<header class="top">
-  <div class="wrap top__bar">
-    <a class="logo" href="#top"><span class="moon-mark" aria-hidden="true"></span>Lunar Code</a>
-    <nav aria-label="Main" data-aria-ru="Основное" data-aria-en="Main">
-      <a href="#features"><span data-en="Features" data-ru="Возможности">Features</span></a>
-      <a href="#custom"><span data-en="Customization" data-ru="Оформление">Customization</span></a>
-      <a href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
-      <a href="#faq"><span data-en="FAQ" data-ru="Вопросы">FAQ</span></a>
-    </nav>
-    <div class="top__act">
-      <button class="theme" type="button" data-state="system" aria-label="Theme: system" title="Theme: system">
-        <svg class="i-sys" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M5.300 18.700l1.500-1.500M17.200 6.800l1.500-1.500"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
-      </button>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="en" aria-pressed="true">EN</button>
-        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-      </div>
-      <a class="btn btn--ghost btn--small top__repo" href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Repository" data-ru="Репозиторий">Repository</span></a>
-      <a class="btn btn--solid btn--small" href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
-    </div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div class="hud" id="hud">
+  <div>
+    <div class="score" id="score">0</div>
+    <div class="sub">Рекорд <span id="bestHud">0</span></div>
+    <div class="combo" id="combo">×2 серия</div>
   </div>
-</header>
-
-<main id="top">
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="wrap hero__grid">
-      <div>
-        <h1 id="hero-h" class="display"><span data-en="A code editor" data-ru="Редактор кода">A code editor</span> <em><span data-en="in Rust" data-ru="на Rust">in Rust</span></em></h1>
-        <p class="lede"><span data-en="Lunar Code is a code editor written in Rust. Open a folder, edit files in tabs, search and replace across the whole project and run a terminal without leaving the window. Colors, fonts and wallpaper are yours to change." data-ru="Lunar Code — быстрый редактор кода на Rust. Откройте папку, правьте файлы во вкладках, ищите и заменяйте текст по всему проекту и запускайте терминал, не выходя из окна. Цвета, шрифты и обои настраиваются под вас.">Lunar Code is a code editor written in Rust. Open a folder, edit files in tabs, search and replace across the whole project and run a terminal without leaving the window. Colors, fonts and wallpaper are yours to change.</span></p>
-        <div class="hero__btns">
-          <a class="btn btn--solid" href="#download"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></a>
-          <a class="btn btn--ghost" href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Open the repository" data-ru="Открыть репозиторий">Open the repository</span></a>
-        </div>
-        <p class="hero__note"><span data-en="This app was built with the help of AI and is still an early 0.1.0 release. Bugs are being fixed, and features will keep being added and improved." data-ru="Приложение создано с помощью ИИ и пока в ранней версии 0.1.0. Ошибки исправляются, а возможности будут добавляться и улучшаться.">This app was built with the help of AI and is still an early 0.1.0 release. Bugs are being fixed, and features will keep being added and improved.</span></p>
-      </div>
-
-      <div class="hero__stage">
-        <div class="bigmoon" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img class="shot" src="lunar-code-preview.png" alt="Lunar Code window: project tree, search.rs with syntax highlighting and a terminal running a build" data-aria-ru="Окно Lunar Code: дерево проекта, файл search.rs с подсветкой и терминал со сборкой" data-aria-en="Lunar Code window: project tree, search.rs with syntax highlighting and a terminal running a build" width="1600" height="1100">
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="features" aria-labelledby="features-h">
-    <div class="wrap">
-      <div class="sec__head">
-        <h2 id="features-h" class="display"><span data-en="An editor that stays out of your way" data-ru="Редактор, который не отвлекает">An editor that stays out of your way</span></h2>
-        <p class="lede mute"><span data-en="Open a folder, tweak the code, check it in the terminal. All in one light window." data-ru="Открыли папку, поправили код, проверили в терминале. Всё в одном лёгком окне.">Open a folder, tweak the code, check it in the terminal. All in one light window.</span></p>
-      </div>
-      <div class="feat">
-        <article class="fcard">
-          <h3><span data-en="Highlighting in your theme’s colors" data-ru="Подсветка в цветах вашей темы">Highlighting in your theme’s colors</span></h3>
-          <p><span data-en="Code colors come from the active theme: Dark+, Light+, Monokai, One Dark Pro or your own. Line numbers, auto-indent after { ( [ and :, tab size, word wrap and auto-save are all there." data-ru="Цвета кода берутся из выбранной темы: Dark+, Light+, Monokai, One Dark Pro или вашей собственной. Есть номера строк, автоотступ после { ( [ и :, размер табуляции, перенос строк и автосохранение.">Code colors come from the active theme: Dark+, Light+, Monokai, One Dark Pro or your own. Line numbers, auto-indent after { ( [ and :, tab size, word wrap and auto-save are all there.</span></p>
-        </article>
-
-        <article class="fcard">
-          <h3><span data-en="Search and replace across the project" data-ru="Поиск и замена по всему проекту">Search and replace across the project</span></h3>
-          <p><span data-en="Ctrl+Shift+F searches in the background, so the window never freezes. Match case or whole words only. Before replacing everywhere, the editor asks for confirmation and warns that files on disk will be overwritten." data-ru="Ctrl+Shift+F ищет в фоне, поэтому окно не зависает. Можно учитывать регистр и искать слово целиком. Перед заменой везде редактор просит подтверждение и предупреждает, что файлы на диске будут перезаписаны.">Ctrl+Shift+F searches in the background, so the window never freezes. Match case or whole words only. Before replacing everywhere, the editor asks for confirmation and warns that files on disk will be overwritten.</span></p>
-        </article>
-
-        <article class="fcard">
-          <h3><span data-en="A real terminal in your project folder" data-ru="Настоящий терминал в папке проекта">A real terminal in your project folder</span></h3>
-          <p><span data-en="It is a full pty terminal: PowerShell or cmd on Windows, your shell or sh on Linux. Up to four sessions in tabs, each starting in the open project folder. Ctrl+` shows and hides the panel." data-ru="Это полноценный терминал на pty: PowerShell или cmd в Windows, ваш shell или sh в Linux. До четырёх сессий во вкладках, и каждая стартует в папке открытого проекта. Ctrl+` показывает и скрывает панель.">It is a full pty terminal: PowerShell or cmd on Windows, your shell or sh on Linux. Up to four sessions in tabs, each starting in the open project folder. Ctrl+` shows and hides the panel.</span></p>
-        </article>
-
-        <article class="fcard">
-          <h3><span data-en="Quick open and a handy file tree" data-ru="Быстрый переход и удобное дерево">Quick open and a handy file tree</span></h3>
-          <p><span data-en="Ctrl+P finds files and folders by name. In the tree you can create, rename, delete, copy and paste files and folders. Recent folders sit on the start screen, and all 13 hotkeys can be reassigned." data-ru="Ctrl+P ищет файлы и папки по имени. В дереве можно создавать, переименовывать, удалять, копировать и вставлять файлы и папки. На стартовом экране висят недавние папки, а все 13 горячих клавиш переназначаются.">Ctrl+P finds files and folders by name. In the tree you can create, rename, delete, copy and paste files and folders. Recent folders sit on the start screen, and all 13 hotkeys can be reassigned.</span></p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec custom" id="custom" aria-labelledby="custom-h">
-    <div class="wrap">
-      <div class="custom__grid custom__grid--one">
-        <div class="custom__text">
-          <h2 id="custom-h" class="display"><span data-en="Make it yours" data-ru="Оформление под себя">Make it yours</span></h2>
-          <p class="lede mute"><span data-en="Themes, corner radius, scale and accent." data-ru="Темы, скругления, масштаб и акцент.">Themes, corner radius, scale and accent.</span></p>
-          <p><span data-en="The Interface page changes corner radius, scale, accent color, the side of the file panel and the status bar. A wallpaper can be dimmed, blurred and shown through translucent panels. Editor and terminal font sizes are set separately." data-ru="Страница «Интерфейс» меняет радиус скруглений, масштаб, акцентный цвет, сторону панели файлов и строку состояния. Обои можно затемнить, размыть и сделать панели полупрозрачными. Размер шрифта редактора и терминала задаётся отдельно.">The Interface page changes corner radius, scale, accent color, the side of the file panel and the status bar. A wallpaper can be dimmed, blurred and shown through translucent panels. Editor and terminal font sizes are set separately.</span></p>
-          <p><span data-en="Four built-in themes and your own color schemes. The interface language is switched in settings." data-ru="Четыре встроенные темы и свои цветовые схемы. Язык интерфейса переключается в настройках.">Four built-in themes and your own color schemes. The interface language is switched in settings.</span></p>
-          <ul class="langs" aria-label="Interface languages" data-aria-ru="Языки интерфейса" data-aria-en="Interface languages"><li>Русский</li><li>English</li><li>Українська</li><li>Polski</li><li>Deutsch</li><li>Español</li></ul>
-        </div>
-      </div>
-
-      <div class="phases" role="group" aria-label="Built-in themes" data-aria-ru="Встроенные темы" data-aria-en="Built-in themes">
-        <div class="phase"><span class="phase__disc"></span><span><b>Dark+</b><small><span data-en="dark, as in VS Code" data-ru="тёмная, как в VS Code">dark, as in VS Code</span></small></span></div>
-        <div class="phase"><span class="phase__disc"></span><span><b>Light+</b><small><span data-en="light" data-ru="светлая">light</span></small></span></div>
-        <div class="phase"><span class="phase__disc"></span><span><b>Monokai</b><small><span data-en="warm dark" data-ru="тёплая тёмная">warm dark</span></small></span></div>
-        <div class="phase"><span class="phase__disc"></span><span><b>One Dark Pro</b><small><span data-en="cool dark" data-ru="холодная тёмная">cool dark</span></small></span></div>
-      </div>
-
-      <div class="keys">
-        <div>
-          <h3><span data-en="Settings within reach" data-ru="Настройки под руку">Settings within reach</span></h3>
-          <p class="mute" style="margin-top:10px"><span data-en="Every shortcut can be reassigned on the “Hotkeys” page." data-ru="Все сочетания клавиш можно переназначить на странице «Горячие клавиши».">Every shortcut can be reassigned on the “Hotkeys” page.</span></p>
-        </div>
-        <dl>
-          <div><dt><span data-en="interface languages" data-ru="языков интерфейса">interface languages</span></dt><dd>6</dd></div>
-          <div><dt><span data-en="built-in themes" data-ru="встроенные темы">built-in themes</span></dt><dd>4</dd></div>
-          <div><dt><span data-en="actions with hotkeys" data-ru="действий с горячими клавишами">actions with hotkeys</span></dt><dd>13</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="download" aria-labelledby="download-h">
-    <div class="wrap">
-      <div class="sec__head">
-        <h2 id="download-h" class="display"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></h2>
-        <p class="lede mute"><span data-en="A ready build or the source code." data-ru="Готовая сборка или исходники.">A ready build or the source code.</span></p>
-      </div>
-      <div class="dl">
-        <article class="dcard">
-          <h3>
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v6.8H3zM11.5 4.4 21 3v8.3h-9.5zM3 12.7h7.5v6.8L3 18.5zM11.5 12.7H21V21l-9.5-1.4z"/></svg>
-            <span data-en="For Windows" data-ru="Для Windows">For Windows</span>
-          </h3>
-          <p><span data-en="A ready build from the releases page. Runs without installing." data-ru="Готовая сборка со страницы релизов. Запускается без установки.">A ready build from the releases page. Runs without installing.</span></p>
-          <a class="btn btn--solid" href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Download for Windows" data-ru="Скачать для Windows">Download for Windows</span></a>
-        </article>
-        <article class="dcard">
-          <h3>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.2 0-3 2-3 4.2 0 1.6-.4 2.6-1.4 4C6.4 13 5 15 5 17.2 5 19.5 6.6 21 9 21c1 0 1.9-.4 3-.4s2 .4 3 .4c2.4 0 4-1.5 4-3.8 0-2.2-1.4-4.2-2.6-6C16.4 9.800 16 8.800 16 7.200 16 5 15.200 3 12 3z"/><circle cx="10.200" cy="7.600" r=".6" fill="currentColor"/><circle cx="13.800" cy="7.600" r=".6" fill="currentColor"/></svg>
-            <span data-en="For Linux" data-ru="Для Linux">For Linux</span>
-          </h3>
-          <p><span data-en="Works on X11 and Wayland. Get the build from the releases page." data-ru="Работает на X11 и Wayland. Сборку берите на странице релизов.">Works on X11 and Wayland. Get the build from the releases page.</span></p>
-          <a class="btn btn--ghost" href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Download for Linux" data-ru="Скачать для Linux">Download for Linux</span></a>
-        </article>
-        <article class="dcard dcard--src">
-          <h3>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14"/></svg>
-            <span data-en="From source" data-ru="Из исходников">From source</span>
-          </h3>
-          <p><span data-en="Requires Rust. Two commands and the binary is in the target folder." data-ru="Нужен Rust. Две команды, и бинарник лежит в папке target.">Requires Rust. Two commands and the binary is in the target folder.</span></p>
-          <div class="cmd" aria-label="Build commands" data-aria-ru="Команды сборки" data-aria-en="Build commands"><span class="p">$</span> git clone github.com/Angeloch3k/lunar-code
-<span class="p">$</span> cargo build --release</div>
-        </article>
-      </div>
-      <div class="links">
-        <a href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Open the repository on GitHub" data-ru="Открыть репозиторий на GitHub">Open the repository on GitHub</span></a>
-        <a href="https://github.com/Angeloch3k/lunar-code/issues" rel="noopener"><span data-en="Report a bug" data-ru="Сообщить об ошибке">Report a bug</span></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="faq" aria-labelledby="faq-h" style="padding-top:0">
-    <div class="wrap faq">
-      <div>
-        <h2 id="faq-h" class="display"><span data-en="Questions and answers" data-ru="Вопросы и ответы">Questions and answers</span></h2>
-        <p class="lede mute" style="margin-top:20px"><span data-en="A short list of what it can and can’t do." data-ru="Коротко о том, что можно и чего нельзя.">A short list of what it can and can’t do.</span></p>
-      </div>
-      <div>
-        <details open><summary><span data-en="Which systems does it run on?" data-ru="На каких системах работает?">Which systems does it run on?</span></summary><p><span data-en="It is developed and built mostly on Windows. A Linux build (X11 and Wayland) is supported but has had less testing. It is a native egui and eframe window." data-ru="Разрабатывается и собирается в основном на Windows. Сборка для Linux (X11 и Wayland) предусмотрена, но проверена меньше. Это нативное окно на egui и eframe.">It is developed and built mostly on Windows. A Linux build (X11 and Wayland) is supported but has had less testing. It is a native egui and eframe window.</span></p></details>
-        <details><summary><span data-en="Which languages are highlighted?" data-ru="Какие языки подсвечиваются?">Which languages are highlighted?</span></summary><p><span data-en="Highlighting is done by syntect from the file extension, with colors taken from the theme. The status bar names 16 formats: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell and XML. An unknown extension opens as plain text." data-ru="Подсветку делает syntect по расширению файла, цвета берутся из темы. В строке состояния названы 16 форматов: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell и XML. Неизвестное расширение открывается простым текстом.">Highlighting is done by syntect from the file extension, with colors taken from the theme. The status bar names 16 formats: Rust, TOML, Markdown, JSON, Python, JavaScript, TypeScript, HTML, CSS, YAML, C, C++, Java, Go, Shell and XML. An unknown extension opens as plain text.</span></p></details>
-        <details><summary><span data-en="What about large and binary files?" data-ru="Что с большими и бинарными файлами?">What about large and binary files?</span></summary><p><span data-en="The editor opens files up to 20 MB. Project search skips files over 5 MB and binary types such as images, archives, exe files and fonts. Up to 2000 matches are listed, 300 per file, but all of them are counted." data-ru="Редактор открывает файлы до 20 МБ. Поиск по проекту пропускает файлы больше 5 МБ и бинарные типы вроде картинок, архивов, exe и шрифтов. В списке видно до 2000 совпадений, до 300 на файл, но считаются все.">The editor opens files up to 20 MB. Project search skips files over 5 MB and binary types such as images, archives, exe files and fonts. Up to 2000 matches are listed, 300 per file, but all of them are counted.</span></p></details>
-        <details><summary><span data-en="Is replacing across the whole project safe?" data-ru="Безопасна ли замена по всему проекту?">Is replacing across the whole project safe?</span></summary><p><span data-en="The editor asks for confirmation before replacing. Files on disk are overwritten and open tabs change without saving, and this cannot be undone. Commit to git first." data-ru="Перед заменой редактор спрашивает подтверждение. Файлы на диске перезаписываются, а открытые вкладки меняются без сохранения, и вернуть это нельзя. Сделайте коммит в git заранее.">The editor asks for confirmation before replacing. Files on disk are overwritten and open tabs change without saving, and this cannot be undone. Commit to git first.</span></p></details>
-        <details><summary><span data-en="How many terminals can I open?" data-ru="Сколько терминалов можно открыть?">How many terminals can I open?</span></summary><p><span data-en="Up to four sessions at once. On Windows that is PowerShell and cmd, on Linux your shell from the SHELL variable and sh. Each session starts in the open project folder." data-ru="До четырёх сессий одновременно. В Windows это PowerShell и cmd, в Linux ваш shell из переменной SHELL и sh. Каждая сессия стартует в папке открытого проекта.">Up to four sessions at once. On Windows that is PowerShell and cmd, on Linux your shell from the SHELL variable and sh. Each session starts in the open project folder.</span></p></details>
-        <details><summary><span data-en="Can I change the hotkeys?" data-ru="Можно ли поменять горячие клавиши?">Can I change the hotkeys?</span></summary><p><span data-en="Yes, all 13 actions can be reassigned on the “Hotkeys” page: Ctrl+P, Ctrl+Shift+F, Ctrl+B and the rest. A new shortcut must include Ctrl, Alt or an F1–F12 key." data-ru="Да, все 13 действий переназначаются на странице «Горячие клавиши»: Ctrl+P, Ctrl+Shift+F, Ctrl+B и остальные. Новое сочетание должно содержать Ctrl, Alt или клавишу F1–F12.">Yes, all 13 actions can be reassigned on the “Hotkeys” page: Ctrl+P, Ctrl+Shift+F, Ctrl+B and the rest. A new shortcut must include Ctrl, Alt or an F1–F12 key.</span></p></details>
-        <details><summary><span data-en="Was this app made by AI?" data-ru="Это приложение написал ИИ?">Was this app made by AI?</span></summary><p><span data-en="Yes, it was built with the help of AI (Claude) together with its author, Angeloch3k. This is an early 0.1.0 version: bugs are possible, but they are being fixed and the editor will keep improving. The source code, releases and the bug tracker are on GitHub." data-ru="Да, оно создавалось с помощью ИИ (Claude) вместе с автором, Angeloch3k. Сейчас это ранняя версия 0.1.0: ошибки возможны, но их исправляют, а редактор будет улучшаться. Исходный код, релизы и раздел для сообщений об ошибках лежат на GitHub.">Yes, it was built with the help of AI (Claude) together with its author, Angeloch3k. This is an early 0.1.0 version: bugs are possible, but they are being fixed and the editor will keep improving. The source code, releases and the bug tracker are on GitHub.</span></p></details>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="end" id="contact">
-  <div class="end__moon" aria-hidden="true"></div>
-  <div class="wrap" style="position:relative">
-    <h2 class="display"><span data-en="Download Lunar Code and open your first folder" data-ru="Скачайте Lunar Code и откройте первую папку">Download Lunar Code and open your first folder</span></h2>
-    <p class="lede" style="margin-bottom:32px"><span data-en="A build for Windows and Linux, or two steps from source." data-ru="Сборка для Windows и Linux или два шага из исходников.">A build for Windows and Linux, or two steps from source.</span></p>
-    <a class="btn" href="#download"><span data-en="Download Lunar Code" data-ru="Скачать Lunar Code">Download Lunar Code</span></a>
-    <div class="foot">
-      <a class="logo" href="#top"><span class="moon-mark" aria-hidden="true"></span>Lunar Code</a>
-      <nav aria-label="Footer" data-aria-ru="Подвал" data-aria-en="Footer">
-        <a href="#features"><span data-en="Features" data-ru="Возможности">Features</span></a>
-        <a href="#custom"><span data-en="Customization" data-ru="Оформление">Customization</span></a>
-        <a href="#download"><span data-en="Download" data-ru="Скачать">Download</span></a>
-        <a href="https://github.com/Angeloch3k/lunar-code/releases/latest" rel="noopener"><span data-en="Releases" data-ru="Релизы">Releases</span></a>
-        <a href="https://github.com/Angeloch3k/lunar-code" rel="noopener"><span data-en="Repository" data-ru="Репозиторий">Repository</span></a>
-        <a href="https://github.com/Angeloch3k/lunar-code/issues" rel="noopener"><span data-en="Issues" data-ru="Ошибки">Issues</span></a>
-        <a href="#faq"><span data-en="FAQ" data-ru="Вопросы">FAQ</span></a>
-      </nav>
-      <small><span data-en="© 2026 Lunar Code. Built with the help of AI and still improving. Names and logos of Rust, GitHub, Windows and Linux belong to their owners." data-ru="© 2026 Lunar Code. Создан с помощью ИИ и продолжает улучшаться. Названия и логотипы Rust, GitHub, Windows и Linux принадлежат их владельцам.">© 2026 Lunar Code. Built with the help of AI and still improving. Names and logos of Rust, GitHub, Windows and Linux belong to their owners.</span></small>
-    </div>
+  <div class="mid">
+    <div class="lbl">Топливо ранца</div>
+    <div class="fuel" id="fuelBox"><i id="fuel"></i></div>
+    <div class="shield" id="shield">◈ ЩИТ АКТИВЕН</div>
   </div>
-</footer>
+  <div class="btns">
+    <button class="ib" id="btnSound" aria-label="Звук">♪</button>
+    <button class="ib" id="btnPause" aria-label="Пауза">❚❚</button>
+  </div>
+</div>
+
+<div class="ov" id="ovMenu">
+  <div class="panel">
+    <div class="kicker">Море Спокойствия · 02:14 UTC</div>
+    <h1>ЛУНОХОД</h1>
+    <p>Ночной рейс. Перепрыгивайте кратеры и валуны, уворачивайтесь от метеоритов и собирайте кристаллы гелия‑3.</p>
+    <ul class="rules">
+      <li><span class="k key-only">ПРОБЕЛ</span><span class="k touch-only">Тап</span> Прыжок через препятствие</li>
+      <li><span class="k key-only">Держать</span><span class="k touch-only">Держать</span> Включить реактивный ранец в прыжке</li>
+      <li><span class="k">◆</span> Серия кристаллов даёт бонус и топливо</li>
+      <li><span class="k key-only">P</span><span class="k key-only">R</span><span class="k touch-only">❚❚</span> Пауза и перезапуск</li>
+    </ul>
+    <button class="go" id="btnStart">Поехали!</button>
+    <div class="best">Рекорд: <b id="bestMenu">0</b></div>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovPause">
+  <div class="panel">
+    <div class="kicker">Связь с ЦУП удерживается</div>
+    <h2>Пауза</h2>
+    <p>Луноход ждёт команды.</p>
+    <div style="height:16px"></div>
+    <button class="go" id="btnResume">Продолжить</button>
+    <button class="go2" id="btnRestart1">Начать заново</button>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovOver">
+  <div class="panel">
+    <div class="kicker" id="overReason">Связь потеряна</div>
+    <h2>Рейс окончен</h2>
+    <div class="new" id="newBest"></div>
+    <div class="stats">
+      <div><b id="oScore">0</b><span>Очки</span></div>
+      <div><b id="oDist">0</b><span>Метров</span></div>
+      <div><b id="oCrys">0</b><span>Кристаллов</span></div>
+    </div>
+    <button class="go" id="btnRestart2">Ещё рейс</button>
+    <div class="best">Рекорд: <b id="bestOver">0</b> · <span class="key-only">R — рестарт</span><span class="touch-only">или тап по экрану</span></div>
+  </div>
+</div>
+
 <script>
-(function () {
-  var root = document.documentElement;
-  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+(()=>{
+'use strict';
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const LS='lunokhod_best_v1';
+let best=0;try{best=+localStorage.getItem(LS)||0}catch(e){}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=(i,k)=>{let x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+const R=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
+// ---------- layout ----------
+let DPR=1,W=960,H=540,S=1,GY=430,RX=240,earth=null,stars=null,EX=0,EY=0,ER=0;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const cw=innerWidth,ch=innerHeight;
+  cv.width=cw*DPR|0;cv.height=ch*DPR|0;
+  S=Math.min(ch/540,cw/640);W=cw/S;H=ch/S;
+  GY=Math.min(H-105,H*0.5+290);setRX();
+  ER=Math.min(W,H)*0.17;
+  if(W>H){EX=W*0.74;EY=H*0.25}else{EX=W*0.68;EY=H*0.2;ER=W*0.2}
+  earth=makeEarth(ER);stars=makeStars();
+}
+function setRX(){RX=(state==='menu'&&W>H)?Math.max(W*0.5,520):Math.max(150,W*0.24)}
+function makeStars(){
+  const c=document.createElement('canvas');c.width=W*S*DPR|0;c.height=GY*S*DPR|0;
+  const g=c.getContext('2d');g.scale(S*DPR,S*DPR);const r=rng(7);
+  const n=W*GY/900|0;
+  for(let i=0;i<n;i++){const x=r()*W,y=r()*GY,s=r();g.fillStyle=`rgba(${200+r()*55|0},${210+r()*45|0},255,${0.25+s*0.7})`;g.fillRect(x,y,s>0.93?2:1.1,s>0.93?2:1.1)}
+  // milky band
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<120;i++){const t=r(),x=t*W,y=H*0.05+t*GY*0.5+(r()-0.5)*90;const gr=g.createRadialGradient(x,y,0,x,y,40+r()*50);gr.addColorStop(0,'rgba(120,110,200,0.05)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-90,y-90,180,180)}
+  return c;
+}
+function makeEarth(r){
+  const pad=r*0.6,sz=(r+pad)*2,c=document.createElement('canvas');const k=S*DPR;
+  c.width=sz*k|0;c.height=sz*k|0;const g=c.getContext('2d');g.scale(k,k);const o=r+pad;
+  const halo=g.createRadialGradient(o,o,r*0.9,o,o,r+pad);halo.addColorStop(0,'rgba(110,180,255,0.45)');halo.addColorStop(0.35,'rgba(70,130,255,0.12)');halo.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=halo;g.fillRect(0,0,sz,sz);
+  g.save();g.beginPath();g.arc(o,o,r,0,7);g.clip();
+  const oc=g.createRadialGradient(o-r*0.4,o-r*0.4,r*0.1,o,o,r);oc.addColorStop(0,'#4fa3ff');oc.addColorStop(0.6,'#1f5fc4');oc.addColorStop(1,'#0b2a6b');g.fillStyle=oc;g.fillRect(0,0,sz,sz);
+  const rr=rng(42);
+  const blob=(x,y,s,col)=>{g.fillStyle=col;for(let i=0;i<14;i++){g.beginPath();g.ellipse(x+(rr()-0.5)*s*1.6,y+(rr()-0.5)*s,s*(0.25+rr()*0.45),s*(0.2+rr()*0.35),rr()*3,0,7);g.fill()}};
+  blob(o-r*0.35,o-r*0.25,r*0.42,'#4c9a55');blob(o+r*0.3,o+r*0.25,r*0.38,'#5aa35b');blob(o-r*0.1,o+r*0.55,r*0.3,'#3f8a4c');
+  blob(o-r*0.3,o-r*0.15,r*0.18,'#c9b27a');blob(o+r*0.35,o+r*0.1,r*0.15,'#d4bf87');
+  g.fillStyle='rgba(240,248,255,.9)';g.beginPath();g.ellipse(o,o-r*0.98,r*0.55,r*0.16,0,0,7);g.fill();
+  g.strokeStyle='rgba(255,255,255,0.55)';g.lineCap='round';
+  for(let i=0;i<16;i++){g.lineWidth=r*(0.03+rr()*0.05);const y=o+(rr()-0.5)*r*1.8,x=o+(rr()-0.5)*r*1.6;g.beginPath();g.moveTo(x-r*0.3,y);g.quadraticCurveTo(x,y-r*(rr()*0.15),x+r*(0.2+rr()*0.3),y+r*0.05);g.stroke()}
+  const sh=g.createLinearGradient(o-r*0.5,o-r*0.6,o+r*0.9,o+r*0.8);sh.addColorStop(0,'rgba(5,8,25,0)');sh.addColorStop(0.5,'rgba(5,8,25,0.15)');sh.addColorStop(0.75,'rgba(5,8,25,0.75)');sh.addColorStop(1,'rgba(5,8,25,0.95)');
+  g.fillStyle=sh;g.fillRect(0,0,sz,sz);
+  const rim=g.createRadialGradient(o,o,r*0.82,o,o,r);rim.addColorStop(0,'rgba(140,200,255,0)');rim.addColorStop(1,'rgba(160,215,255,0.55)');g.fillStyle=rim;g.fillRect(0,0,sz,sz);
+  g.restore();
+  // city lights on night side
+  const rl=rng(9);g.save();g.beginPath();g.arc(o,o,r,0,7);g.clip();
+  for(let i=0;i<60;i++){const a=rl()*Math.PI*0.5+0.1,d=rl()*r*0.95;const x=o+Math.cos(a)*d,y=o+Math.sin(a)*d;if((x-o)+(y-o)>r*0.55){g.fillStyle=`rgba(255,${190+rl()*50|0},120,${0.4+rl()*0.5})`;g.fillRect(x,y,1.3,1.3)}}
+  g.restore();
+  return {c,o};
+}
 
+// ---------- audio ----------
+let AC=null,muted=false;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function tone(f,d,type='sine',vol=0.12,slide=0){if(muted||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function noise(d,vol=0.25){if(muted||!AC)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;s.buffer=b;g.gain.value=vol;s.connect(f).connect(g).connect(AC.destination);s.start()}
+const sfx={
+  jump:()=>tone(300,0.18,'triangle',0.1,260),
+  gem:(m)=>{tone(880+m*90,0.12,'sine',0.09);setTimeout(()=>tone(1320+m*90,0.1,'sine',0.06),50)},
+  fuel:()=>{tone(500,0.1,'square',0.05,300);setTimeout(()=>tone(800,0.12,'square',0.05,300),80)},
+  shield:()=>tone(400,0.4,'sine',0.1,600),
+  block:()=>{noise(0.25,0.2);tone(220,0.3,'sawtooth',0.07,-150)},
+  crash:()=>{noise(0.8,0.4);tone(120,0.6,'sawtooth',0.1,-80)},
+  boom:()=>noise(0.4,0.12),
+  land:()=>tone(90,0.08,'sine',0.08)
+};
 
-  var themeBtn = document.querySelector('.theme');
-  var order = ['system', 'light', 'dark'];
-  var tNames = { en: { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' }, ru: { system: 'Тема: системная', light: 'Тема: светлая', dark: 'Тема: тёмная' } };
-  function curTheme() { return root.dataset.theme === 'light' || root.dataset.theme === 'dark' ? root.dataset.theme : 'system'; }
-  function paintTheme() {
-    var t = curTheme(), l = root.lang === 'ru' ? 'ru' : 'en';
-    themeBtn.dataset.state = t;
-    themeBtn.setAttribute('aria-label', tNames[l][t]); themeBtn.title = tNames[l][t];
+// ---------- game state ----------
+let state='menu',G=null,shake=0,t0=performance.now(),time=0,attract=true;
+function newGame(demo){
+  return {dist:0,speed:300,y:GY,vy:0,ground:true,falling:false,hold:false,holdT:0,fuel:100,shield:false,inv:0,
+    rocks:[],gaps:[],gems:[],items:[],mets:[],pend:[],parts:[],texts:[],nextX:900,
+    score:0,crys:0,combo:0,comboT:0,dead:false,deadT:0,demo,wheel:0,jet:false,reason:''};
+}
+G=newGame(true);
+
+function diff(){return clamp(G.dist/14000,0,1)}
+function spawn(){
+  const d=diff(),sp=G.speed;
+  while(G.nextX<G.dist+W+300){
+    const x=G.nextX;let len=0;const r=Math.random();
+    if(G.dist<600&&!G.demo){len=gemLine(x,0,5);}
+    else if(r<0.22){const w=R(26,40),h=R(22,30+20*d);G.rocks.push({x,w,h,s:Math.random()*99});len=w;if(Math.random()<0.6)gemArc(x+w/2,5,h+70);}
+    else if(r<0.42){const w=R(80,120+110*d);G.gaps.push({x,w});len=w;gemArc(x+w/2,3,100);
+      if(w>sp*0.7&&Math.random()<0.5)G.items.push({x:x-160,y:40,type:'fuel'});}
+    else if(r<0.54&&d>0.08){const w1=R(26,36),sp2=sp*R(0.95,1.15);G.rocks.push({x,w:w1,h:R(22,32),s:Math.random()*99});G.rocks.push({x:x+sp2,w:w1,h:R(22,34),s:Math.random()*99});len=sp2+w1;gemLine(x+sp2*0.35,150,3);}
+    else if(r<0.66){G.pend.push({at:x,launch:x-sp*1.25-R(120,260)});len=60;gemLine(x+120,0,3);}
+    else if(r<0.76&&d>0.15){const w=R(sp*0.75,sp*0.95);G.items.push({x:x-150,y:45,type:'fuel'});G.gaps.push({x,w});len=w;gemArc(x+w/2,5,150);}
+    else if(r<0.88){len=gemLine(x,Math.random()<0.5?0:R(150,220),6);}
+    else{G.items.push({x,y:R(40,130),type:Math.random()<0.55?'shield':'fuel'});len=40;}
+    G.nextX=x+len+sp*R(0.85,1.25)-d*60;
   }
-  themeBtn.addEventListener('click', function () {
-    var next = order[(order.indexOf(curTheme()) + 1) % 3];
-    if (!calm) { root.classList.add('theming'); setTimeout(function () { root.classList.remove('theming'); }, 650); }
-    if (next === 'system') delete root.dataset.theme; else root.dataset.theme = next;
-    try { localStorage.setItem('lc-theme', next); } catch (e) {}
-    paintTheme();
-  });
-  paintTheme();
+}
+function gemLine(x,h,n){for(let i=0;i<n;i++)G.gems.push({x:x+i*44,h:h+28,t:Math.random()*6});return n*44}
+function gemArc(cx0,n,top){for(let i=0;i<n;i++){const u=n>1?i/(n-1)*2-1:0;G.gems.push({x:cx0+u*70,h:top-u*u*50+20,t:Math.random()*6})}}
 
-  var langBox = document.querySelector('.lang');
-  var langBtns = Array.prototype.slice.call(document.querySelectorAll('[data-lang]'));
-  var metas = [
-    ['meta[name=description]', 'Lunar Code opens a project folder, highlights code, searches and replaces across all files and runs a terminal in one window. Download it or build from source.', 'Lunar Code открывает папку проекта, подсвечивает код, ищет и заменяет по всем файлам и запускает терминал в одном окне. Скачать или собрать из исходников.'],
-    ['meta[property="og:title"]', 'Lunar Code: a Rust code editor with a terminal and project-wide search', 'Lunar Code: редактор кода на Rust с терминалом и поиском по проекту'],
-    ['meta[property="og:description"]', 'Highlighting for 16 languages, global search and replace, a terminal, 4 themes and 6 interface languages.', 'Подсветка 16 языков, глобальный поиск и замена, терминал, 4 темы и 6 языков интерфейса.']
-  ];
-  function setLang(lang) {
-    root.lang = lang;
-    document.title = lang === 'ru' ? 'Lunar Code: Редактор кода на Rust для Windows и Linux' : 'Lunar Code: a code editor in Rust for Windows and Linux';
-    document.querySelectorAll('[data-en][data-ru]').forEach(function (el) { el.textContent = el.dataset[lang]; });
-    document.querySelectorAll('[data-aria-en]').forEach(function (el) {
-      el.setAttribute(el.tagName === 'IMG' ? 'alt' : 'aria-label', el.dataset[lang === 'ru' ? 'ariaRu' : 'ariaEn']);
-    });
-    metas.forEach(function (m) { var el = document.querySelector(m[0]); if (el) el.setAttribute('content', lang === 'ru' ? m[2] : m[1]); });
-    langBox.dataset.active = lang;
-    paintTheme();
-    langBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
-    try { localStorage.setItem('lc-lang', lang); } catch (e) {}
+function onGround(){ // returns true if rover center is above solid ground
+  const x=G.dist;for(const g of G.gaps){if(x>g.x+10&&x<g.x+g.w-10)return false}return true;
+}
+function press(){
+  ac();
+  if(state==='menu'){start();return}
+  if(state==='over'){if(G.deadT>0.7)start();return}
+  if(state==='paused'){resume();return}
+  if(G.dead)return;
+  G.hold=true;jump();
+}
+function jump(){
+  if(G.ground&&!G.falling){G.vy=-560;G.ground=false;G.holdT=0;sfx.jump();puff(RX-20,G.y,8,'#aab2c8')}
+}
+function release(){G.hold=false}
+
+function start(){state='play';setRX();G=newGame(false);attract=false;show(null);$('hud').style.visibility='visible';}
+function pause(){if(state!=='play')return;release();state='paused';show('ovPause')}
+function resume(){if(state!=='paused')return;state='play';show(null);last=performance.now()}
+function show(id){for(const o of ['ovMenu','ovPause','ovOver'])$(o).classList.toggle('hidden',o!==id)}
+
+function puff(x,y,n,col,spd=60){for(let i=0;i<n;i++)G.parts.push({x,y,vx:R(-spd,spd)-G.speed*0.2,vy:R(-spd,0),l:R(0.4,0.9),m:1,c:col,s:R(2,5),g:60})}
+function float(x,y,txt,col){G.texts.push({x,y,txt,col,l:1})}
+
+function crash(reason){
+  if(G.inv>0)return;
+  if(G.shield){G.shield=false;G.inv=1.2;sfx.block();shake=8;puff(RX,G.y-25,20,'#8fd3ff',160);float(RX,G.y-70,'Щит!','#8fd3ff');return}
+  G.dead=true;G.reason=reason;sfx.crash();shake=18;
+  for(let i=0;i<40;i++)G.parts.push({x:RX,y:G.y-20,vx:R(-260,260),vy:R(-320,40),l:R(0.6,1.4),m:1,c:['#ffb347','#ff6b3d','#fff1c1','#9aa3b8'][i%4],s:R(2,6),g:500});
+  if(G.demo){setTimeout(()=>{if(state==='menu')G=newGame(true)},1200)}
+}
+function gameOver(){
+  state='over';const s=Math.floor(G.score);let nb=false;
+  if(s>best){best=s;nb=true;try{localStorage.setItem(LS,best)}catch(e){}}
+  $('oScore').textContent=s;$('oDist').textContent=Math.floor(G.dist/10);$('oCrys').textContent=G.crys;
+  $('newBest').textContent=nb?'★ НОВЫЙ РЕКОРД ★':'';$('overReason').textContent=G.reason;
+  updBest();show('ovOver');
+}
+function updBest(){$('bestHud').textContent=$('bestMenu').textContent=$('bestOver').textContent=best}
+
+// ---------- update ----------
+function update(dt){
+  time+=dt;const d=diff();
+  if(!G.dead){G.speed=300+290*d+Math.max(0,G.dist-14000)*0.004;G.dist+=G.speed*dt;}
+  else{G.speed*=0.94;G.dist+=G.speed*dt;G.deadT+=dt;if(!G.demo&&G.deadT>1&&state==='play')gameOver();}
+  spawn();
+  if(G.demo&&!G.dead)autopilot();
+  // physics
+  const solid=onGround();
+  if(!G.ground){
+    let gr=1350;
+    G.jet=false;
+    if(G.hold&&!G.dead){G.holdT+=dt;
+      if(G.vy<0&&G.holdT<0.22)gr=520; // variable jump height
+      else if(G.vy>-120&&G.fuel>0){gr=-300;G.fuel=Math.max(0,G.fuel-38*dt);G.jet=true;
+        if(Math.random()<0.8)G.parts.push({x:RX-22,y:G.y-12,vx:R(-90,-30)-G.speed*0.3,vy:R(150,260),l:R(0.2,0.4),m:1,c:Math.random()<0.5?'#ffd166':'#ff7b3d',s:R(2,5),g:0});}
+    }
+    G.vy=Math.min(G.vy+gr*dt,700);if(G.jet&&G.vy<-220)G.vy=-220;
+    G.y+=G.vy*dt;
+    if(G.y<70){G.y=70;G.vy=Math.max(G.vy,0)}
+    if(G.y>=GY&&G.vy>0){
+      if(solid&&!G.falling&&G.y<GY+18){G.y=GY;G.vy=0;G.ground=true;sfx.land();puff(RX,GY,6,'#9aa3b8',50)}
+      else G.falling=true;
+    }
+  }else if(!solid){G.ground=false;G.vy=0;}
+  if(G.falling&&G.y>GY+30&&!G.dead){G.reason='Падение в кратер';G.inv=0;G.shield=false;crash('Падение в кратер')}
+  if(G.y>H+200)G.y=H+200;
+  G.inv=Math.max(0,G.inv-dt);
+  G.wheel+=G.speed*dt/9;
+  if(G.ground&&!G.dead&&Math.random()<0.5)G.parts.push({x:RX-30+R(-4,4),y:GY-2,vx:-G.speed*0.25+R(-30,10),vy:R(-60,-15),l:R(0.3,0.7),m:1,c:'#8c94ab',s:R(1.5,3.5),g:40});
+  // rocks
+  const rl=RX-24,rr=RX+26,rt=G.y-34;
+  for(const k of G.rocks){const sx=k.x-G.dist+RX;if(!k.hit&&sx+4<rr&&sx+k.w-4>rl&&GY-k.h+8<G.y&&!G.dead){k.hit=1;crash('Столкновение с валуном')}}
+  // meteors
+  for(let i=G.pend.length-1;i>=0;i--){const p=G.pend[i];if(G.dist>=p.launch){G.mets.push({tx:p.at,t:0,T:1.25});G.pend.splice(i,1)}}
+  for(let i=G.mets.length-1;i>=0;i--){const m=G.mets[i];m.t+=dt;const u=Math.min(1,m.t/m.T);
+    m.x=m.tx+360*(1-u);m.y=GY-(GY+60)*(1-u);
+    const sx=m.x-G.dist+RX;
+    if(!G.dead&&Math.hypot(sx-RX,m.y-(G.y-20))<34){crash('Прямое попадание метеорита');G.mets.splice(i,1);continue}
+    if(Math.random()<0.9)G.parts.push({x:sx,y:m.y,vx:R(20,90)-G.speed*0.05,vy:R(-90,-20),l:R(0.3,0.6),m:1,c:Math.random()<0.5?'#ffb347':'#ff5e3a',s:R(3,7),g:0,world:true});
+    if(u>=1){G.mets.splice(i,1);sfx.boom();shake=Math.max(shake,6);G.rocks.push({x:m.tx-18,w:36,h:24,s:Math.random()*99,hot:1});
+      for(let j=0;j<24;j++)G.parts.push({x:sx,y:GY,vx:R(-200,200),vy:R(-300,-40),l:R(0.5,1),m:1,c:j%2?'#ffb347':'#9aa3b8',s:R(2,5),g:600});}
   }
-  langBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var lang = b.dataset.lang;
-      if (root.lang === lang) return;
-      if (calm) { setLang(lang); return; }
-      root.classList.add('swapping');
-      setTimeout(function () { setLang(lang); root.classList.remove('swapping'); }, 180);
-    });
-  });
-  var saved = null;
-  try { saved = localStorage.getItem('lc-lang'); } catch (e) {}
-  if (saved === 'ru') setLang('ru'); else langBox.dataset.active = 'en';
+  // gems & items
+  const cy=G.y-22;
+  for(const g of G.gems){if(g.got)continue;const sx=g.x-G.dist+RX,gy=GY-g.h;if(!G.dead&&Math.abs(sx-RX)<30&&Math.abs(gy-cy)<34){g.got=1;G.combo++;G.comboT=2.2;G.crys++;const m=Math.min(5,1+Math.floor(G.combo/5));G.score+=10*m;G.fuel=Math.min(100,G.fuel+6);sfx.gem(m);float(sx,gy-10,'+'+10*m,'#7ff6ff');for(let j=0;j<8;j++)G.parts.push({x:sx,y:gy,vx:R(-120,120),vy:R(-120,120),l:0.4,m:1,c:'#aef8ff',s:2.5,g:0})}}
+  for(const it of G.items){if(it.got)continue;const sx=it.x-G.dist+RX,iy=GY-it.y-20;if(!G.dead&&Math.abs(sx-RX)<34&&Math.abs(iy-cy)<38){it.got=1;
+    if(it.type==='fuel'){G.fuel=100;sfx.fuel();float(sx,iy-20,'Топливо!','#ffd166')}else{G.shield=true;sfx.shield();float(sx,iy-20,'Щит!','#8fd3ff')}}}
+  if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}
+  if(!G.dead)G.score+=G.speed*dt/10;
+  // cleanup
+  const cut=G.dist-RX-200;
+  G.rocks=G.rocks.filter(o=>o.x+o.w>cut);G.gaps=G.gaps.filter(o=>o.x+o.w>cut);G.gems=G.gems.filter(o=>o.x>cut&&!o.got);G.items=G.items.filter(o=>o.x>cut&&!o.got);
+  for(const p of G.parts){p.l-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt-(p.world?G.speed*dt:0);p.y+=p.vy*dt}
+  G.parts=G.parts.filter(p=>p.l>0);if(G.parts.length>500)G.parts.splice(0,G.parts.length-500);
+  for(const t of G.texts){t.l-=dt*0.9;t.y-=40*dt}G.texts=G.texts.filter(t=>t.l>0);
+  shake*=0.88;
+}
+function autopilot(){
+  const x=G.dist;let need=false;
+  for(const k of G.rocks){const dx=k.x-x;if(dx>20&&dx<G.speed*0.24+15)need=true}
+  for(const g of G.gaps){const dx=g.x-x;if(dx>-5&&dx<G.speed*0.12+10)need=true;if(x>g.x-30&&x<g.x+g.w)G.hold=true}
+  if(need&&G.ground){G.hold=true;jump()}
+  if(G.ground&&!need)G.hold=false;
+  if(!G.ground&&G.vy>0&&!G.gaps.some(g=>x>g.x-60&&x<g.x+g.w))G.hold=false;
+}
 
-  document.querySelectorAll('.faq details').forEach(function (d) {
-    var sum = d.querySelector('summary');
-    if (d.open) d.classList.add('is-open');
-    sum.addEventListener('click', function (e) {
-      e.preventDefault();
-      var opening = !d.classList.contains('is-open');
-      d.classList.toggle('is-open', opening);
-      if (calm) { d.open = opening; return; }
-      var from = d.offsetHeight, to;
-      if (opening) { d.open = true; to = d.scrollHeight; }
-      else { to = sum.offsetHeight; }
-      var a = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      a.onfinish = function () { if (!opening) d.open = false; };
-    });
-  });
+// ---------- draw ----------
+function ridge(off,base,amp,f,col,seed){
+  cx.fillStyle=col;cx.beginPath();cx.moveTo(0,H);
+  for(let x=0;x<=W+12;x+=12){const X=(x+off)*f;const y=base-amp*(0.55*Math.abs(Math.sin(X*0.0031+seed))+0.3*Math.sin(X*0.0093+seed*2)+0.15*Math.abs(Math.sin(X*0.027+seed*3)));cx.lineTo(x,y)}
+  cx.lineTo(W,H);cx.closePath();cx.fill();
+}
+function draw(){
+  cx.setTransform(S*DPR,0,0,S*DPR,0,0);
+  const sx0=(Math.random()-0.5)*shake,sy0=(Math.random()-0.5)*shake;cx.translate(sx0,sy0);
+  const sky=cx.createLinearGradient(0,0,0,GY);sky.addColorStop(0,'#03050f');sky.addColorStop(0.6,'#0b1030');sky.addColorStop(1,'#231b45');
+  cx.fillStyle=sky;cx.fillRect(-20,-20,W+40,H+40);
+  cx.drawImage(stars,0,0,W,GY);
+  // twinkles
+  for(let i=0;i<14;i++){const x=hash(i,1)*W,y=hash(i,2)*GY*0.7,a=0.5+0.5*Math.sin(time*2+i*3);cx.fillStyle=`rgba(255,255,255,${a})`;cx.fillRect(x-0.5,y-4,1,8);cx.fillRect(x-4,y-0.5,8,1)}
+  // earth
+  const eo=earth.o;const bob=Math.sin(time*0.3)*3;cx.drawImage(earth.c,EX-eo,EY-eo+bob,eo*2,eo*2);
+  // far ridges
+  const D=G.dist;
+  ridge(D*0.05,GY-110,150,1,'#1a1f44',1.3);
+  ridge(D*0.15,GY-55,110,1,'#262c58',4.1);
+  // rim light on near hills
+  ridge(D*0.35,GY-12,70,1,'#363d6b',2.2);
+  // ground
+  const gg=cx.createLinearGradient(0,GY,0,H);gg.addColorStop(0,'#7c84a0');gg.addColorStop(0.08,'#5a6181');gg.addColorStop(1,'#272b46');
+  cx.fillStyle=gg;cx.fillRect(-20,GY,W+40,H-GY+40);
+  // surface craters
+  const T=240,i0=Math.floor((D-RX)/T)-1,i1=Math.ceil((D-RX+W)/T)+1;
+  for(let i=i0;i<=i1;i++){for(let k=0;k<2;k++){const x=i*T+hash(i,k)*T-D+RX,y=GY+14+hash(i,k+5)*(H-GY-30),rw=8+hash(i,k+9)*30*(0.5+(y-GY)/(H-GY));
+    cx.fillStyle='rgba(20,22,45,0.45)';cx.beginPath();cx.ellipse(x,y,rw,rw*0.28,0,0,7);cx.fill();
+    cx.strokeStyle='rgba(190,200,230,0.25)';cx.lineWidth=1.5;cx.beginPath();cx.ellipse(x,y+1,rw,rw*0.28,0,0.1,3);cx.stroke()}
+    for(let k=0;k<6;k++){const x=i*T+hash(i,k+20)*T-D+RX,y=GY+4+hash(i,k+30)*(H-GY);cx.fillStyle='rgba(200,210,235,0.18)';cx.fillRect(x,y,2,1.5)}}
+  cx.fillStyle='#b9c1da';cx.fillRect(-20,GY-1,W+40,2);
+  // gaps
+  for(const g of G.gaps){const x=g.x-D+RX;if(x>W+20||x+g.w<-20)continue;
+    const pg=cx.createLinearGradient(0,GY,0,H);pg.addColorStop(0,'#090b1d');pg.addColorStop(1,'#03040c');cx.fillStyle=pg;
+    cx.beginPath();cx.moveTo(x-6,GY-1);cx.lineTo(x+g.w+6,GY-1);cx.lineTo(x+g.w-10,H+40);cx.lineTo(x+10,H+40);cx.closePath();cx.fill();
+    cx.fillStyle='#c8d0e6';cx.beginPath();cx.moveTo(x-14,GY-1);cx.quadraticCurveTo(x-6,GY-7,x+2,GY);cx.lineTo(x-14,GY);cx.fill();
+    cx.beginPath();cx.moveTo(x+g.w-2,GY);cx.quadraticCurveTo(x+g.w+6,GY-7,x+g.w+14,GY-1);cx.lineTo(x+g.w+14,GY);cx.fill();
+    cx.fillStyle='rgba(120,90,200,0.18)';cx.fillRect(x+4,GY+6,g.w-8,3)}
+  // meteor warnings
+  for(const p of G.pend.concat(G.mets.map(m=>({at:m.tx,live:1})))){const x=p.at-D+RX;if(x>W+40)continue;const a=0.5+0.5*Math.sin(time*14);
+    cx.strokeStyle=`rgba(255,80,60,${0.35+a*0.5})`;cx.lineWidth=2.5;cx.beginPath();cx.ellipse(x,GY+2,26,7,0,0,7);cx.stroke();
+    cx.fillStyle=`rgba(255,80,60,${0.15+a*0.2})`;cx.fill();
+    if(x>W-10){cx.fillStyle='#ff5a3c';cx.font='bold 22px sans-serif';cx.fillText('!',W-24,GY-40)}}
+  // rocks
+  for(const k of G.rocks){const x=k.x-D+RX;if(x>W+50||x+k.w<-50)continue;drawRock(x,k)}
+  // items
+  for(const it of G.items){const x=it.x-D+RX;if(x>W+40)continue;drawItem(x,GY-it.y-20,it.type)}
+  // gems
+  for(const g of G.gems){const x=g.x-D+RX;if(x>W+30||x<-30)continue;drawGem(x,GY-g.h+Math.sin(time*3+g.t)*4,g.t)}
+  // meteors
+  for(const m of G.mets){const x=m.x-D+RX;const gl=cx.createRadialGradient(x,m.y,0,x,m.y,40);gl.addColorStop(0,'rgba(255,200,120,0.9)');gl.addColorStop(0.3,'rgba(255,110,50,0.5)');gl.addColorStop(1,'rgba(255,60,30,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(x,m.y,40,0,7);cx.fill();
+    cx.fillStyle='#5a4a48';cx.beginPath();cx.arc(x,m.y,11,0,7);cx.fill();cx.fillStyle='#ffd8a0';cx.beginPath();cx.arc(x-3,m.y+3,5,0,7);cx.fill()}
+  // particles
+  for(const p of G.parts){cx.globalAlpha=clamp(p.l*1.6,0,1);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill()}cx.globalAlpha=1;
+  // rover
+  if(!G.dead||G.deadT<0.08)drawRover(RX,G.y);
+  else drawWreck(RX,G.y);
+  // texts
+  cx.textAlign='center';cx.font='bold 18px "Trebuchet MS",sans-serif';
+  for(const t of G.texts){cx.globalAlpha=clamp(t.l,0,1);cx.fillStyle=t.col;cx.fillText(t.txt,t.x,t.y)}cx.globalAlpha=1;cx.textAlign='left';
+  // foreground dust vignette
+  const vg=cx.createRadialGradient(W/2,H*0.45,Math.min(W,H)*0.4,W/2,H/2,Math.max(W,H)*0.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,10,0.55)');cx.fillStyle=vg;cx.fillRect(-20,-20,W+40,H+40);
+}
+function drawRock(x,k){
+  const h=k.h,w=k.w,y=GY;
+  cx.fillStyle='rgba(10,10,30,0.4)';cx.beginPath();cx.ellipse(x+w/2+6,y+2,w*0.7,5,0,0,7);cx.fill();
+  cx.fillStyle=k.hot?'#4a3a40':'#6a7190';cx.beginPath();cx.moveTo(x-4,y);cx.lineTo(x+w*0.1,y-h*0.6);cx.lineTo(x+w*0.4,y-h);cx.lineTo(x+w*0.75,y-h*0.85);cx.lineTo(x+w+4,y-h*0.3);cx.lineTo(x+w+6,y);cx.closePath();cx.fill();
+  cx.fillStyle=k.hot?'#6b4a40':'#9aa2bd';cx.beginPath();cx.moveTo(x+w*0.1,y-h*0.6);cx.lineTo(x+w*0.4,y-h);cx.lineTo(x+w*0.45,y-h*0.5);cx.lineTo(x+w*0.15,y-h*0.2);cx.closePath();cx.fill();
+  if(k.hot){const a=0.5+0.4*Math.sin(time*9+k.s);cx.fillStyle=`rgba(255,120,50,${a})`;cx.fillRect(x+w*0.3,y-h*0.5,w*0.35,2);cx.fillRect(x+w*0.55,y-h*0.3,2,h*0.25)}
+}
+function drawGem(x,y,t){
+  const gl=cx.createRadialGradient(x,y,0,x,y,22);gl.addColorStop(0,'rgba(120,240,255,0.55)');gl.addColorStop(1,'rgba(120,240,255,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(x,y,22,0,7);cx.fill();
+  const s=1+0.08*Math.sin(time*5+t);
+  cx.fillStyle='#4fd8ff';cx.beginPath();cx.moveTo(x,y-12*s);cx.lineTo(x+8*s,y);cx.lineTo(x,y+12*s);cx.lineTo(x-8*s,y);cx.closePath();cx.fill();
+  cx.fillStyle='#d6fbff';cx.beginPath();cx.moveTo(x,y-12*s);cx.lineTo(x+8*s,y);cx.lineTo(x,y);cx.closePath();cx.fill();
+  cx.fillStyle='#b06bff';cx.beginPath();cx.moveTo(x,y+12*s);cx.lineTo(x-8*s,y);cx.lineTo(x,y);cx.closePath();cx.fill();
+}
+function drawItem(x,y,type){
+  const c=type==='fuel'?'255,190,80':'120,200,255';
+  const gl=cx.createRadialGradient(x,y,0,x,y,30);gl.addColorStop(0,`rgba(${c},0.5)`);gl.addColorStop(1,`rgba(${c},0)`);cx.fillStyle=gl;cx.beginPath();cx.arc(x,y,30,0,7);cx.fill();
+  if(type==='fuel'){cx.fillStyle='#ffb347';rr(x-9,y-13,18,26,4);cx.fill();cx.fillStyle='#fff3d6';cx.fillRect(x-9,y-3,18,5);cx.fillStyle='#704010';cx.fillRect(x-4,y-17,8,5)}
+  else{cx.strokeStyle='#bfe6ff';cx.lineWidth=3;cx.beginPath();cx.moveTo(x,y-14);cx.lineTo(x+12,y-8);cx.lineTo(x+10,y+6);cx.lineTo(x,y+14);cx.lineTo(x-10,y+6);cx.lineTo(x-12,y-8);cx.closePath();cx.stroke();cx.fillStyle='rgba(140,210,255,0.45)';cx.fill()}
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function drawRover(x,y){
+  const ang=clamp(G.vy/2200,-0.22,0.25);
+  // shadow
+  if(onGround()){const h=clamp((GY-y)/200,0,1);cx.fillStyle=`rgba(5,6,20,${0.45-h*0.3})`;cx.beginPath();cx.ellipse(x,GY+2,34*(1-h*0.4),5,0,0,7);cx.fill()}
+  cx.save();cx.translate(x,y);cx.rotate(ang);
+  if(G.inv>0&&Math.floor(time*20)%2)cx.globalAlpha=0.45;
+  // headlight beam
+  const bm=cx.createLinearGradient(30,-24,190,0);bm.addColorStop(0,'rgba(255,240,190,0.35)');bm.addColorStop(1,'rgba(255,240,190,0)');cx.fillStyle=bm;cx.beginPath();cx.moveTo(30,-26);cx.lineTo(200,-50);cx.lineTo(200,20);cx.closePath();cx.fill();
+  // antenna
+  cx.strokeStyle='#cfd6ea';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-18,-36);cx.lineTo(-24,-62);cx.stroke();
+  cx.fillStyle=Math.floor(time*2)%2?'#ff4d5e':'#661f28';cx.beginPath();cx.arc(-24,-63,2.6,0,7);cx.fill();
+  // solar panel
+  cx.fillStyle='#1d3c8f';cx.beginPath();cx.moveTo(-34,-38);cx.lineTo(10,-42);cx.lineTo(14,-36);cx.lineTo(-30,-32);cx.closePath();cx.fill();
+  cx.strokeStyle='rgba(140,190,255,0.7)';cx.lineWidth=0.8;for(let i=1;i<5;i++){cx.beginPath();cx.moveTo(-34+i*9,-38-i*0.8);cx.lineTo(-30+i*9,-32-i*0.8);cx.stroke()}
+  // body (tub)
+  const bg=cx.createLinearGradient(0,-34,0,-12);bg.addColorStop(0,'#f4f1e8');bg.addColorStop(1,'#a9adbd');cx.fillStyle=bg;
+  cx.beginPath();cx.moveTo(-32,-30);cx.lineTo(28,-30);cx.quadraticCurveTo(36,-28,34,-18);cx.lineTo(30,-12);cx.lineTo(-30,-12);cx.lineTo(-34,-22);cx.closePath();cx.fill();
+  // gold foil band
+  cx.fillStyle='#e0a83a';cx.fillRect(-30,-20,60,5);cx.fillStyle='#ffd27a';cx.fillRect(-30,-20,60,1.5);
+  // cabin dome
+  cx.fillStyle='rgba(120,220,255,0.35)';cx.beginPath();cx.ellipse(6,-30,14,10,0,Math.PI,0);cx.fill();
+  cx.strokeStyle='#e8f6ff';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(6,-33,5,0,7);cx.fill();cx.fillStyle='#ffb347';cx.beginPath();cx.ellipse(8,-33,3,2.5,0,0,7);cx.fill();
+  // headlight
+  cx.fillStyle='#fff6d0';cx.beginPath();cx.arc(32,-24,3,0,7);cx.fill();
+  // jetpack nozzle
+  cx.fillStyle='#545a72';cx.fillRect(-36,-20,6,9);
+  if(G.jet){const f=8+Math.random()*10;const fg=cx.createLinearGradient(-33,-11,-33,-11+f);fg.addColorStop(0,'#fff6c8');fg.addColorStop(1,'rgba(255,100,40,0)');cx.fillStyle=fg;cx.beginPath();cx.moveTo(-37,-11);cx.lineTo(-29,-11);cx.lineTo(-33,-11+f+6);cx.closePath();cx.fill()}
+  // wheels
+  for(const wx of [-22,0,22]){cx.save();cx.translate(wx,-7);cx.fillStyle='#2a2e44';cx.beginPath();cx.arc(0,0,7.5,0,7);cx.fill();cx.strokeStyle='#9aa3bd';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,0,6.5,0,7);cx.stroke();
+    cx.rotate(G.wheel);cx.strokeStyle='#cfd6ea';cx.lineWidth=1.2;for(let i=0;i<3;i++){cx.rotate(Math.PI/3);cx.beginPath();cx.moveTo(-6,0);cx.lineTo(6,0);cx.stroke()}cx.restore()}
+  cx.strokeStyle='#7d8399';cx.lineWidth=2;cx.beginPath();cx.moveTo(-22,-7);cx.lineTo(-14,-13);cx.moveTo(22,-7);cx.lineTo(14,-13);cx.moveTo(0,-7);cx.lineTo(0,-13);cx.stroke();
+  // shield bubble
+  if(G.shield){const a=0.35+0.15*Math.sin(time*6);cx.strokeStyle=`rgba(150,215,255,${a+0.3})`;cx.lineWidth=2;cx.fillStyle=`rgba(120,200,255,${a*0.35})`;cx.beginPath();cx.ellipse(0,-24,46,36,0,0,7);cx.fill();cx.stroke()}
+  cx.restore();
+}
+function drawWreck(x,y){cx.save();cx.translate(x,y);cx.rotate(0.5);cx.fillStyle='#6d7088';cx.fillRect(-24,-20,40,10);cx.fillStyle='#2a2e44';cx.beginPath();cx.arc(-14,-6,7,0,7);cx.fill();cx.restore();
+  if(Math.random()<0.4)G.parts.push({x:x+R(-10,10),y:y-20,vx:R(-20,20),vy:R(-60,-30),l:1,m:1,c:'rgba(60,60,80,0.6)',s:R(4,8),g:-10})}
 
-  if (calm || !('IntersectionObserver' in window)) return;
-  root.classList.add('js');
+// ---------- HUD ----------
+let lastHud='';
+function hud(){
+  const s=Math.floor(G.score),f=Math.round(G.fuel),m=Math.min(5,1+Math.floor(G.combo/5));
+  const key=s+'|'+f+'|'+G.combo+'|'+G.shield;if(key===lastHud)return;lastHud=key;
+  $('score').textContent=s;$('fuel').style.width=f+'%';$('fuelBox').classList.toggle('low',f<25);
+  const c=$('combo');c.classList.toggle('on',G.combo>=3);c.textContent=`×${m} · серия ${G.combo}`;
+  $('shield').classList.toggle('on',G.shield);
+}
 
-  var groups = ['.sec__head > *', '.fcard', '.custom__text > *', '.phase', '.keys > div', '.keys dl > div',
-    '.dcard', '.links a', '.faq > div > *', '.faq details', '.end h2', '.end .lede', '.end .btn', '.foot'];
-  var items = [];
-  groups.forEach(function (sel) {
-    document.querySelectorAll(sel).forEach(function (el, i) {
-      if (el.classList.contains('rv')) return;
-      el.classList.add('rv');
-      el.style.setProperty('--d', Math.min(i, 5) * 90 + 'ms');
-      items.push(el);
-    });
-  });
+// ---------- loop ----------
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(0.033,(now-last)/1000);last=now;
+  if(state==='play'||state==='menu'||(state==='over'))update(dt);
+  draw();if(state!=='menu')hud();
+  requestAnimationFrame(frame);
+}
 
-  var counted = new WeakSet();
-  function count(el) {
-    var end = parseInt(el.dataset.n || el.textContent, 10);
-    el.dataset.n = end;
-    var t0 = performance.now();
-    (function tick(t) {
-      var k = Math.min((t - t0) / 1100, 1);
-      el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(tick);
-    })(t0);
-  }
+// ---------- input ----------
+const isJump=e=>e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Enter';
+addEventListener('keydown',e=>{
+  if(isJump(e)){e.preventDefault();if(!e.repeat)press();return}
+  if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
+  if(e.code==='KeyR'&&state!=='menu'){ac();start()}
+  if(e.code==='KeyM')toggleMute();
+});
+addEventListener('keyup',e=>{if(isJump(e))release()});
+const st=$('stage');
+st.addEventListener('pointerdown',e=>{e.preventDefault();press()});
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+for(const b of document.querySelectorAll('button'))b.addEventListener('pointerdown',e=>e.stopPropagation());
+$('btnStart').onclick=()=>{ac();start()};
+$('btnResume').onclick=resume;
+$('btnRestart1').onclick=$('btnRestart2').onclick=()=>{ac();start()};
+$('btnPause').onclick=()=>state==='play'?pause():resume();
+function toggleMute(){muted=!muted;$('btnSound').textContent=muted?'✕':'♪';$('btnSound').style.opacity=muted?0.6:1}
+$('btnSound').onclick=()=>{ac();toggleMute()};
+$('ovOver').addEventListener('pointerdown',e=>{if(e.target===$('ovOver')&&G.deadT>0.7)start()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('blur',()=>pause());
+addEventListener('resize',()=>{const p=G;resize();G=p;if(G.ground)G.y=GY});
+addEventListener('contextmenu',e=>e.preventDefault());
 
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) {
-      en.target.classList.toggle('in', en.isIntersecting);
-      if (en.isIntersecting) {
-        var dd = en.target.querySelector && en.target.querySelector('dd');
-        if (dd) count(dd);
-      }
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-  items.forEach(function (el) { io.observe(el); });
+resize();G=newGame(true);updBest();$('hud').style.visibility='hidden';
+for(let i=0;i<90;i++)update(1/60); // pre-warm attract scene
+requestAnimationFrame(frame);
 })();
 </script>
 </body>
